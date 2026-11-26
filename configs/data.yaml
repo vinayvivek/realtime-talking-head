@@ -1,0 +1,26 @@
+# Data protocol (see docs/05_E0_data_inspection.md). Times are seconds in the ORIGINAL recordings.
+fps: 25
+sample_rate: 16000
+canvas: 720            # output canvas is a square crop around the head, resized to canvas x canvas (>= 512 required)
+face_center_frac: 0.42 # vertical position of the face centre inside the square canvas
+# E0.5 finding: SyncNet reports offset -3 frames on 12/12 windows of all raw takes = fixed ~120 ms
+# phone audio latency (audio lags video). Audio is advanced by this amount at ingest.
+audio_advance_s: 0.12
+
+takes:
+  identity:  {src: data/raw/identity.mp4}
+  speech30:  {src: data/raw/speech30.mp4}
+  free_talk: {src: data/raw/free_talk.mp4}
+
+# Contiguous, non-overlapping blocks (random frame splits would leak near-duplicate frames).
+splits:
+  idle:     [{take: identity, start: 2.0,  end: 17.0}, {take: identity, start: 109.5, end: 116.5}]
+  # E2c: single contiguous segment, forward gaze, neutral expression (excludes the upward glance at 5.8-7.2 s and
+  # the smile/eyes-closed tail). Ping-pong looping of one contiguous segment never jumps (max 4.4 px/frame vs
+  # 12.8 px at the A|B junction of `idle`).
+  idle_curated: [{take: identity, start: 7.3, end: 17.0}]
+  train:    [{take: identity, start: 17.4, end: 97.0}]
+  val:      [{take: identity, start: 97.0, end: 109.3}]
+  test_a:   [{take: speech30, start: 13.0, end: 43.0}]   # official 30.0 s deliverable window
+  test_a_full: [{take: speech30, start: 0.0, end: 44.3}]
+  test_b:   [{take: free_talk, start: 0.0, end: 71.25}]

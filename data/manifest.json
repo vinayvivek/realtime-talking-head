@@ -1,0 +1,127 @@
+{
+  "dataset_version": "D2",
+  "history": {
+    "D1": "raw ingestion, superseded (no logged runs)",
+    "D2": "audio advanced 120 ms after E0.5 found a fixed -3 frame phone A/V offset"
+  },
+  "canvas": 720,
+  "fps": 25,
+  "sample_rate": 16000,
+  "audio_advance_s": 0.12,
+  "takes": {
+    "identity": {
+      "raw": "data/raw/identity.mp4",
+      "raw_sha256_16": "b5a4e35fc7858dcd",
+      "video_sha256_16": "a7e84a5c5860904b",
+      "audio16k_sha256_16": "45d4adcf68243a6b",
+      "faces_sha256_16": "08015fce6d02dd0b",
+      "frames": 2928,
+      "crop_xywh": [
+        0,
+        326,
+        1080,
+        1080
+      ],
+      "audio_advance_s": 0.12
+    },
+    "speech30": {
+      "raw": "data/raw/speech30.mp4",
+      "raw_sha256_16": "4e1b72573ffcc25f",
+      "video_sha256_16": "7ac944976c613b2c",
+      "audio16k_sha256_16": "0b433d05d3b1c686",
+      "faces_sha256_16": "e46f824f67b99489",
+      "frames": 1108,
+      "crop_xywh": [
+        0,
+        331,
+        1080,
+        1080
+      ],
+      "audio_advance_s": 0.12
+    },
+    "free_talk": {
+      "raw": "data/raw/free_talk.mp4",
+      "raw_sha256_16": "92cb266caf19e9b3",
+      "video_sha256_16": "48297610d327c938",
+      "audio16k_sha256_16": "190e59c16ed00719",
+      "faces_sha256_16": "adb8ffadf9412568",
+      "frames": 1782,
+      "crop_xywh": [
+        0,
+        179,
+        1080,
+        1080
+      ],
+      "audio_advance_s": 0.12
+    }
+  },
+  "splits": {
+    "idle": [
+      {
+        "take": "identity",
+        "start": 2.0,
+        "end": 17.0,
+        "frames": 375
+      },
+      {
+        "take": "identity",
+        "start": 109.5,
+        "end": 116.5,
+        "frames": 175
+      }
+    ],
+    "idle_curated": [
+      {
+        "take": "identity",
+        "start": 7.3,
+        "end": 17.0,
+        "frames": 242
+      }
+    ],
+    "train": [
+      {
+        "take": "identity",
+        "start": 17.4,
+        "end": 97.0,
+        "frames": 1990
+      }
+    ],
+    "val": [
+      {
+        "take": "identity",
+        "start": 97.0,
+        "end": 109.3,
+        "frames": 307
+      }
+    ],
+    "test_a": [
+      {
+        "take": "speech30",
+        "start": 13.0,
+        "end": 43.0,
+        "frames": 750
+      }
+    ],
+    "test_a_full": [
+      {
+        "take": "speech30",
+        "start": 0.0,
+        "end": 44.3,
+        "frames": 1108
+      }
+    ],
+    "test_b": [
+      {
+        "take": "free_talk",
+        "start": 0.0,
+        "end": 71.25,
+        "frames": 1781
+      }
+    ]
+  },
+  "training_cache": {
+    "path": "cache/identity_v1.pt",
+    "sha256_16": "19794890e76cfeb2",
+    "built_from": "D2"
+  }
+}
