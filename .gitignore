@@ -5,17 +5,17 @@ __pycache__/
 *.pyc
 .pytest_cache/
 # large / regenerable artefacts (never committed)
-models/
-third_party/MuseTalk/
-third_party/syncnet_python/
-cache/
-ckpt/
-outputs/
+/models/
+/third_party/MuseTalk/
+/third_party/syncnet_python/
+/cache/
+/ckpt/
+/outputs/
 /runs/
 *.log
 # personal media (raw recordings, processed frames, inspection grabs) - never committed
-data/raw/
-data/processed/
-data/inspect/
+/data/raw/
+/data/processed/
+/data/inspect/
 # secrets
 .env
