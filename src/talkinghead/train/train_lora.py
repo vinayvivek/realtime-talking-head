@@ -230,6 +230,9 @@ def main() -> None:
         opt.step()
         sched.step()
         opt.zero_grad(set_to_none=True)
+        rec_tr = {"step": step, "lr": sched.get_last_lr()[0], **{k: v / cfg["grad_accum"] for k, v in agg.items()}}
+        with open(out_dir / "train_log.jsonl", "a") as f:  # every step, machine-readable (plots)
+            f.write(json.dumps(rec_tr) + "\n")
         if step % cfg["log_every"] == 0:
             el = time.time() - t0
             log.info(f"step {step} " + " ".join(f"{k}={v / cfg['grad_accum']:.4f}" for k, v in agg.items())
