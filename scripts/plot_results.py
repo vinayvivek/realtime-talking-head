@@ -65,6 +65,12 @@ def main() -> None:
             ax.annotate("real video", (g, ys[0] + 0.45), fontsize=7, color=TEXT2, ha="center")
         # honest scales: never let autoscale blow a negligible difference up to full width
         vals = [value(m, key) for _, m in rows] + ([g] if g is not None and key != "fps" else [])
+        if wkey:
+            base = wkey.replace("_win", "")
+            for _, m in rows:
+                mu, sd = m.get(f"{base}_win_mean"), m.get(f"{base}_win_std")
+                if mu is not None:
+                    vals += [mu - sd, mu + sd]
         vals = [v for v in vals if v is not None]
         lo, hi = min(vals), max(vals)
         if key == "fps":

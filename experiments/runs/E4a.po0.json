@@ -1,0 +1,145 @@
+{
+  "exp_id": "E4a.po0",
+  "time": "2026-11-26 19:32",
+  "stage": "E4",
+  "variant": "UNet + LoRA (ckpt/E4a/lora_best.pt); prompt_offset 2 -> 0",
+  "dataset": "test_a,test_b",
+  "config_hash": "98d565bf14",
+  "git": "6281c53",
+  "notes": "",
+  "lse_d": 8.4411,
+  "lse_c": 4.8396,
+  "id_cos": 0.9297,
+  "psnr": 34.9037,
+  "ssim": 0.957,
+  "lpips": 0.0557,
+  "lpips_mouth": 0.2939,
+  "fps": 34.0282,
+  "peak_vram_mb": 2511.7358,
+  "config": {
+    "stage": "E4",
+    "variant": "UNet + LoRA (ckpt/E4a/lora_best.pt); prompt_offset 2 -> 0",
+    "gt": false,
+    "decoder": "taesd",
+    "taesd_path": null,
+    "unet_path": null,
+    "lora_path": "ckpt/E4a/lora_best.pt",
+    "batch": 16,
+    "prompt_offset": 0,
+    "blur_frac": 0.05,
+    "parsing_mode": "jaw",
+    "extra_margin": 10,
+    "idle_split": "idle_curated",
+    "skip_recon": false,
+    "from_registry": null
+  },
+  "metrics": {
+    "fps": 34.02821025124988,
+    "peak_vram_mb": 2511.73583984375,
+    "timing_audio_features_ms_per_frame": 0.028419416000057634,
+    "timing_unet_ms_per_frame": 11.340346054667558,
+    "timing_decode_ms_per_frame": 4.904694405337068,
+    "timing_compose_ms_per_frame": 11.256920753328208,
+    "timing_encode_write_ms_per_frame": 1.630909523999435,
+    "test_a_lse_d": 8.441107749938965,
+    "test_a_lse_c": 4.839560508728027,
+    "test_a_offset": 0,
+    "test_a_win": [
+      {
+        "w": "w0",
+        "lse_d": 8.269465446472168,
+        "lse_c": 6.209259986877441,
+        "offset": 0
+      },
+      {
+        "w": "w1",
+        "lse_d": 8.491926193237305,
+        "lse_c": 3.737786293029785,
+        "offset": 0
+      },
+      {
+        "w": "w2",
+        "lse_d": 8.946295738220215,
+        "lse_c": 5.040410995483398,
+        "offset": 0
+      }
+    ],
+    "test_b_lse_d": 8.366341590881348,
+    "test_b_lse_c": 5.930422782897949,
+    "test_b_offset": 0,
+    "test_b_win": [
+      {
+        "w": "w0",
+        "lse_d": 8.013874053955078,
+        "lse_c": 5.520853042602539,
+        "offset": 0
+      },
+      {
+        "w": "w1",
+        "lse_d": 8.484721183776855,
+        "lse_c": 5.385812759399414,
+        "offset": 0
+      },
+      {
+        "w": "w2",
+        "lse_d": 8.20199203491211,
+        "lse_c": 5.945631980895996,
+        "offset": 0
+      },
+      {
+        "w": "w3",
+        "lse_d": 8.31645679473877,
+        "lse_c": 5.977853775024414,
+        "offset": 0
+      },
+      {
+        "w": "w4",
+        "lse_d": 8.680663108825684,
+        "lse_c": 5.448833465576172,
+        "offset": 0
+      },
+      {
+        "w": "w5",
+        "lse_d": 8.462013244628906,
+        "lse_c": 6.269765853881836,
+        "offset": 0
+      },
+      {
+        "w": "w6",
+        "lse_d": 8.086962699890137,
+        "lse_c": 6.214620590209961,
+        "offset": 0
+      }
+    ],
+    "test_a_lse_d_win_mean": 8.569229125976562,
+    "test_a_lse_d_win_std": 0.3449733591373459,
+    "test_a_lse_c_win_mean": 4.995819091796875,
+    "test_a_lse_c_win_std": 1.2363401163316816,
+    "test_b_lse_d_win_mean": 8.320954731532506,
+    "test_b_lse_d_win_std": 0.23781303571247303,
+    "test_b_lse_c_win_mean": 5.823338781084333,
+    "test_b_lse_c_win_std": 0.3684223049101456,
+    "test_a_id_cos": 0.9296554438273112,
+    "test_a_id_cos_p05": 0.9059661090373993,
+    "test_a_id_cos_std": 0.01424209506459358,
+    "test_a_id_frames": 150,
+    "test_a_id_missed": 0,
+    "test_b_id_cos": 0.9265262579717556,
+    "test_b_id_cos_p05": 0.9080950617790222,
+    "test_b_id_cos_std": 0.01197431995105448,
+    "test_b_id_frames": 357,
+    "test_b_id_missed": 0,
+    "recon_psnr": 34.90373400516184,
+    "recon_ssim": 0.956951372221504,
+    "recon_lpips": 0.055700464139382046,
+    "recon_lpips_mouth": 0.29386619287729265,
+    "recon_recon_frames": 750,
+    "psnr": 34.90373400516184,
+    "ssim": 0.956951372221504,
+    "lpips": 0.055700464139382046,
+    "lpips_mouth": 0.29386619287729265,
+    "lse_d": 8.441107749938965,
+    "lse_c": 4.839560508728027,
+    "id_cos": 0.9296554438273112
+  }
+}

@@ -4,3 +4,6 @@ E1,2026-11-26 16:38,E1,"pretrained MuseTalk1.5, sd-vae, fp16, upstream blend","t
 E3b,2026-11-26 18:20,E3,decoder: sd-vae -> taesd,"test_a,test_b",f0db4064ab,nogit,9.9273,2.7504,0.8452,32.4464,0.9502,0.0681,0.3709,33.8377,,2510.8101,,
 E2a,2026-11-26 19:07,E2,prompt_offset: 0 -> 2,"test_a,test_b",554c39e7e3,901abac,9.8855,2.8492,0.8452,32.4702,0.9503,0.068,0.3687,33.8594,,2510.8101,,
 E2c,2026-11-26 19:14,E2,idle-split: idle (A|B concat) -> idle_curated (7.3-17.0 s),"test_a,test_b",fe90e61c91,901abac,9.9773,2.8404,0.8478,32.4464,0.9502,0.0681,0.3709,34.1226,,2506.0288,,
+E4.before,2026-11-26 19:24,E4,BEFORE - pretrained MuseTalk 1.5 at the accepted pipeline config (TAESD + po2 + idle_curated),"test_a,test_b",14b7dc1989,6281c53,9.9277,2.9372,0.8481,32.4702,0.9503,0.068,0.3687,34.1975,,2506.0288,,
+E4a.po0,2026-11-26 19:32,E4,UNet + LoRA (ckpt/E4a/lora_best.pt); prompt_offset 2 -> 0,"test_a,test_b",98d565bf14,6281c53,8.4411,4.8396,0.9297,34.9037,0.957,0.0557,0.2939,34.0282,,2511.7358,,
+E4a.po2,2026-11-26 19:40,E4,UNet + LoRA (ckpt/E4a/lora_best.pt),"test_a,test_b",5012b793a9,6281c53,8.396,4.9414,0.9293,34.7135,0.9565,0.0562,0.2999,34.1117,,2511.7358,,

@@ -143,3 +143,52 @@ Two bugs were found and fixed along the way:
 | Val lower-face L1 | 0.106 → **0.0546 (−48%)**, monotone, plateau after step ~750 |
 | Val SyncNet cosine | 0.456 → **0.813**. Caveat: same network as the training sync loss, so optimistic by construction; the independent test is SyncNet v2 LSE on test_a/test_b |
 | Selected checkpoint | step 1500 (best val composite; no late-stage degradation, so no early-stopping benefit) |
+
+## E2 — Preprocessing / pipeline variables (each vs E3b, one variable at a time)
+
+| ID | Variable | Hypothesis | Offset (a / b) | Paired ΔLSE-C (a; b) | ΔArcFace (a / b) | Other | Decision |
+|---|---|---|---|---|---|---|---|
+| E2a | `prompt_offset` 0 → 2 (delay mouth 80 ms) | offset −2 → 0; LSE unchanged | **0 / 0** (was −2 / −2) | −0.04 ± 0.16; −0.00 ± 0.26 | 0 / −0.001 | LPIPS-mouth 0.371 → 0.369 | **Accept** |
+| E2c | idle loop `idle` → `idle_curated` | removes loop jump + gaze-up frames; sync unchanged | −2 / −2 | +0.15 ± 0.41; −0.09 ± 0.32 | +0.003 / +0.003 | max loop jump 12.8 → 4.4 px | **Accept** |
+
+Both are confirmed: they remove a measured defect (an 80 ms timing error; a visible loop discontinuity) without a measurable cost.
+
+**Why LSE does not move for E2a:** LSE-D/LSE-C are computed at the *best* of ±15 frame shifts, so a constant offset is invisible to them by design. The offset is therefore tracked as its own metric.
+
+**Not run:**
+- **E2b (blend feathering):** deferred; the seam is not visible at 720 px in E1–E3b frame grabs.
+- **E2d (loudness normalisation):** not run. Whisper's log-mel is max-normalised per window, and all takes already sit at −25 to −27 dB mean / −3 dB peak, so no effect is expected. Recorded as a hypothesis, not a result.
+
+**Accepted pipeline config** for the before/after: TAESD decoder + prompt_offset 2 + `idle_curated`.
+
+**Per-model calibration note:** the prompt offset compensates a property of the *model*. The LoRA was trained on latency-corrected audio and may have learned correct timing by itself, so the fine-tuned model is evaluated at offset 0 and at offset 2, and the setting whose SyncNet offset is 0 is reported.
+
+## E4 — Before / after fine-tuning (the core evidence)
+
+Same pipeline for both (TAESD + curated idle loop). The only difference is the UNet weights: pretrained, or + person-specific LoRA merged at load (zero inference overhead). Test clips were never seen in training.
+
+![results](figures/results.png)
+
+| Metric | Split | BEFORE (E4.before, pretrained) | **AFTER (E4a.po0, LoRA)** | Real video (GT) | Paired Δ over windows |
+|---|---|---|---|---|---|
+| LSE-C ↑ | test_a (30 s) | 2.94 | **4.84** | 5.02 | +1.97 ± 1.50, **3/3** windows better |
+| LSE-C ↑ | test_b (71 s, unscripted) | 3.68 | **5.93** | 6.01 | +2.27 ± 0.27, **7/7** windows better |
+| LSE-D ↓ | test_a | 9.93 | **8.44** | 7.91 | −1.37 ± 1.28, 3/3 |
+| LSE-D ↓ | test_b | 10.11 | **8.37** | 8.15 | −1.75 ± 0.43, 7/7 |
+| A/V offset (frames) | a / b | 0 / 0 (with +2 delay) | **0 / 0** (no delay needed) | 0 / 0 | |
+| ArcFace ↑ | test_a / test_b | 0.848 / 0.835 | **0.930 / 0.927** | 0.954 / 0.952 | idle-frame ceiling 0.936 |
+| PSNR ↑ / SSIM ↑ | recon test_a | 32.47 / 0.950 | **34.90 / 0.957** | | |
+| LPIPS ↓ full / mouth | recon test_a | 0.068 / 0.369 | **0.056 / 0.294** (−20% mouth) | | |
+| Offline FPS | test_a | 34.2 | 34.0 | | LoRA merged → no cost |
+
+**Reading the result:**
+- **Sync** reaches 96–99% of the real-video LSE-C. The evaluation network (SyncNet v2) is independent of the training sync loss (LatentSync SyncNet: different architecture, weights and data), so this is not the model gaming its own loss.
+- **Identity:** the generator's identity cost falls from 0.088 to 0.006 below the raw idle frames, i.e. the generator no longer measurably degrades identity.
+- **Offset calibration:** the pretrained model needs a +2-frame delay; the LoRA model is natively at 0, because it was trained on latency-corrected audio. Applying +2 to it (E4a.po2) overshoots to +2, so it is rejected. The delay is a *per-model* calibration.
+
+**Qualitative** (`figures/before_after_test_a_grid.jpg`, `outputs/compare/*_before_after.mp4`):
+- **BEFORE:** the moustache disappears (upper lip renders clean-shaven) and the beard thins around the mouth, which is MuseTalk's documented weakness and explains the ArcFace drop.
+- **AFTER:** moustache and beard texture are restored and lip colour is natural.
+- **Remaining artefacts (both):** the mouth region is softer than real footage (256 px generation + TAESD decode), and teeth are less defined.
+
+**Scope caveat:** this is a person-specific model (same speaker, session and lighting), which is the intended use and matches Tavus's per-face training. It does not measure cross-identity generalisation.
