@@ -256,3 +256,19 @@ Same pipeline for both (TAESD + curated idle loop). The only difference is the U
 - `NVreg_DynamicPowerManagement=0x00` was applied as a harmless precaution (active from the next boot), but it is **not claimed as the fix**.
 - Continuous GPU telemetry (temperature, power, clocks, throttle reasons, PCIe link; every 2 s) now runs during all jobs (`runs/gpu_telemetry.csv`) to capture state before any future fault.
 - Driver change (565 NFB → 570 production) is held pending the 575/580 history.
+
+## E3d — End-to-end WebSocket demo test (`scripts/ws_client_test.py`)
+
+**Setup:** server = final model with the selected streaming config. The client streams test_a as 100 ms int16 chunks at real-time pace, like the browser does.
+
+| Check | Result |
+|---|---|
+| Idle loop streamed on connect, before audio | 24 idle frames in 1.0 s (24 fps) |
+| Chunk > 500 ms rejected | `{"type":"error","msg":"chunk > 500 ms"}` |
+| Frames received | 750 / 750, contiguous, in order |
+| Client-side TTFF (first chunk sent → first frame received) | **184 ms** (in-process benchmark: 183 ms) |
+| Receive rate | 25.1 fps |
+| Server stats | 606 generated + 144 idle (scripted pauses), frame latency p50 62 / p95 77 ms |
+| Lip sync of frames received over the socket | **LSE-C 4.61, LSE-D 8.33, offset 0** (in-process streaming: 4.55 / 8.36) |
+
+The transport (JPEG q85 over a localhost WebSocket) adds no measurable latency or sync loss. Microphone capture in the browser was tested manually (see README).
