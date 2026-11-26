@@ -43,6 +43,8 @@ class StreamConfig:
     vad_preroll: int = 2           # frames of speech state before detected onset
     vad_hangover: int = 6          # frames kept as speech after last voiced frame (240 ms)
     ramp_frames: int = 3           # crossfade length between idle and generated mouth
+    idle_mode: str = "generate"    # (E2e-selected) silence: "real" = untouched idle frame (no inference) | "generate" = keep
+                                   # generating from the (silent) audio so mouth texture never switches (E2e)
     prompt_offset: int = 0         # same meaning as offline render (E2a)
     vad_energy_floor: float = 1e-4 # below this mean power a frame is silence regardless of VAD
 
@@ -162,6 +164,11 @@ class StreamEngine:
             todo = list(range(self.next_frame, min(ready, self.next_frame + cfg.max_batch)))
             speech = [self._speech_state(i) for i in todo]
             faces: dict[int, np.ndarray] = {}
+            if cfg.idle_mode == "generate":
+                speech = [True] * len(todo)  # always generate; VAD flags still reported via on_frame info
+                raw_speech = [self._speech_state(i) for i in todo]
+            else:
+                raw_speech = speech
             gen = [i for i, s in zip(todo, speech) if s or self.mix > 0]
             if gen:
                 t0 = time.perf_counter()
@@ -172,7 +179,7 @@ class StreamEngine:
                 for i, f in zip(gen, self.m.decode(pred)):
                     faces[i] = f
                 self.stats.gpu_ms.append((time.perf_counter() - t0) * 1000 / len(gen))
-            for i, s in zip(todo, speech):
+            for i, s, vad in zip(todo, speech, raw_speech):
                 target = 1.0 if s else 0.0
                 step = 1.0 / max(1, cfg.ramp_frames)
                 self.mix = min(target, self.mix + step) if target > self.mix else max(target, self.mix - step)
@@ -187,7 +194,7 @@ class StreamEngine:
                     self.stats.generated += 1
                 else:
                     self.stats.idle += 1
-                self.on_frame(i, frame, {"speech": s, "mix": self.mix})
+                self.on_frame(i, frame, {"speech": vad, "mix": self.mix, "generated": i in faces and self.mix > 0})
             self.next_frame = todo[-1] + 1
 
     def summary(self) -> dict:

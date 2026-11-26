@@ -50,7 +50,13 @@ def warmup(model: MuseTalk, av, batch: int) -> None:
 def run_stream(model, av, wav: np.ndarray, scfg: StreamConfig, chunk_ms: int, unthrottled: bool,
                out: Path | None) -> dict:
     frames: dict[int, np.ndarray] = {}
-    eng = StreamEngine(model, av, scfg, on_frame=lambda i, f, info: frames.__setitem__(i, f))
+    infos: dict[int, dict] = {}
+
+    def on_frame(i, f, info):
+        frames[i] = f
+        infos[i] = info
+
+    eng = StreamEngine(model, av, scfg, on_frame=on_frame)
     eng.start()
     n = int(chunk_ms * SR / 1000)
     t0 = time.perf_counter()
@@ -91,6 +97,9 @@ def run_stream(model, av, wav: np.ndarray, scfg: StreamConfig, chunk_ms: int, un
         sf.write(wav_path, wav, SR)
         mux_audio(tmp, wav_path, out)
         tmp.unlink()
+        import json as _json
+
+        out.with_suffix(".frames.json").write_text(_json.dumps([infos[i] for i in range(len(frames))]))
     return summ
 
 

@@ -1,0 +1,93 @@
+{
+  "variants": {
+    "E2e.0": {
+      "idle_mode": "real",
+      "ramp_frames": 3
+    },
+    "E2e.1": {
+      "idle_mode": "generate",
+      "ramp_frames": 3
+    },
+    "E2e.2": {
+      "idle_mode": "real",
+      "ramp_frames": 8
+    },
+    "E2e.3": {
+      "idle_mode": "real",
+      "ramp_frames": 8,
+      "vad_hangover": 25
+    }
+  },
+  "crop": [
+    334,
+    467,
+    219,
+    434
+  ],
+  "results": {
+    "E2e.0": {
+      "boundaries": 20,
+      "texture_jump_mean": 5.741045129541401,
+      "texture_jump_max": 10.68673117264016,
+      "silence_open_median": 0.014838675102125314,
+      "silence_open_p90": 0.022219480084698904,
+      "idle_bank_open_median": 0.014545454643666744,
+      "gen_frac": 0.7397590361445783,
+      "silence_frames_measured": 56,
+      "gpu_ms_per_generated_frame": 29.74799899993741,
+      "speech_to_frame_ms_p50": 205.6316405000871,
+      "sustained_fps": 25.11615416387119,
+      "lse_c": 4.644319534301758,
+      "lse_d": 8.282248497009277,
+      "offset": 0
+    },
+    "E2e.1": {
+      "boundaries": 20,
+      "texture_jump_mean": 1.6538761895333198,
+      "texture_jump_max": 2.451869045912592,
+      "silence_open_median": 0.02189598741873277,
+      "silence_open_p90": 0.03976394444727418,
+      "idle_bank_open_median": 0.014545454643666744,
+      "gen_frac": 1.0,
+      "silence_frames_measured": 56,
+      "gpu_ms_per_generated_frame": 29.569243999958417,
+      "speech_to_frame_ms_p50": 239.57109399998444,
+      "sustained_fps": 25.0693547395769,
+      "lse_c": 4.67861270904541,
+      "lse_d": 8.21523380279541,
+      "offset": 0
+    },
+    "E2e.2": {
+      "boundaries": 20,
+      "texture_jump_mean": 2.989595237027859,
+      "texture_jump_max": 6.87729428106276,
+      "silence_open_median": 0.01459504192600392,
+      "silence_open_p90": 0.022388059701492536,
+      "idle_bank_open_median": 0.014545454643666744,
+      "gen_frac": 0.7614457831325301,
+      "silence_frames_measured": 56,
+      "gpu_ms_per_generated_frame": 29.03126691671787,
+      "speech_to_frame_ms_p50": 205.37612899988744,
+      "sustained_fps": 25.117807209875124,
+      "lse_c": 4.545370101928711,
+      "lse_d": 8.331067085266113,
+      "offset": 0
+    },
+    "E2e.3": {
+      "boundaries": 6,
+      "texture_jump_mean": 5.233025775697018,
+      "texture_jump_max": 7.617361261348963,
+      "silence_open_median": 0.016797992901278595,
+      "silence_open_p90": 0.022415965070605035,
+      "idle_bank_open_median": 0.014545454643666744,
+      "gen_frac": 0.8301204819277108,
+      "silence_frames_measured": 37,
+      "gpu_ms_per_generated_frame": 28.63881675000357,
+      "speech_to_frame_ms_p50": 233.88565050026955,
+      "sustained_fps": 25.12092057618141,
+      "lse_c": 4.569714546203613,
+      "lse_d": 8.330931663513184,
+      "offset": 0
+    }
+  }
+}

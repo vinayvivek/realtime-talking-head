@@ -291,3 +291,34 @@ The transport (JPEG q85 over a localhost WebSocket) adds no measurable latency o
 | Drawn fps | 47–48 | **24.8** |
 | Drawn frames that are live during streaming | interleaved | **100%** |
 | Speech dot on (of live frames) | ~0 | **81%**; off exactly during the scripted pause |
+
+## E2e — Idle state: how silence is rendered inside a streaming session
+
+**Problem (seen in the E3c smoke test):** real idle frames are sharper than generated frames, so the mouth texture visibly "pops" whenever the VAD switches between them.
+
+**Metric:**
+- **texture_jump** = the max frame-to-frame change in mouth-crop sharpness (Laplacian variance) within ±4 frames of each switch, divided by the median change elsewhere. 1.0 means a switch looks like ordinary motion.
+- Also reported: silence mouth openness (landmarks), LSE on the speech part, GPU duty, and speech→frame latency.
+
+**Setup:** final model, chunk 100 / lookahead 120 ms, input [1.6 s silence | test_a | 1.6 s silence], real-time paced. The first run used 1.5 s padding, whose half-frame cut produced offset 1 in all variants; it was re-run with frame-aligned 1.6 s (offset 0).
+
+| Variant | Switches | Jump mean / max | Silence openness median / p90 (real idle 0.015) | GPU frames | LSE-C | LSE-D | Speech→frame p50 |
+|---|---|---|---|---|---|---|---|
+| E2e.0 real idle, 3-frame fade (old default) | 20 | 5.74× / 10.69× | 0.015 / 0.022 | 74% | 4.64 | 8.28 | 206 ms |
+| **E2e.1 generate through silence** | 20 VAD edges, no texture switch | **1.65× / 2.45×** | 0.022 / 0.040 | 100% | **4.68** | 8.21 | 240 ms |
+| E2e.2 real idle, 8-frame fade | 20 | 2.99× / 6.88× | 0.015 / 0.022 | 76% | 4.54 | 8.33 | 205 ms |
+| E2e.3 hybrid (bridge pauses < 1 s) + 8-frame fade | 6 | 5.23× / 7.62× | 0.017 / 0.022 | 83% | 4.57 | 8.33 | 234 ms |
+
+![silence](figures/E2e_silence_compare.jpg)
+*Tail silence, every 5th frame. Top: real idle (E2e.0). Bottom: generated silence (E2e.1): closed and stable, softer texture.*
+
+**Findings:**
+- The old switch was a **5.7× (up to 10.7×) texture discontinuity**: the artefact is real and large.
+- Fades only spread it out (E2e.2: 3.0×).
+- Bridging short pauses cuts the number of switches from 20 to 6, but each remaining switch is still sharp (E2e.3).
+- Only removing the switch (E2e.1) makes boundaries look like normal motion. The generated silent mouth is closed (2.2% vs 1.5% of face height) with no visible jitter.
+
+**Decision: `idle_mode="generate"` is the streaming default.**
+- Final streaming numbers: speech→frame **240 ms p50 / 279 ms p95**, TTFF 182 ms, 25.1 fps, LSE-C 4.68.
+- Before any audio arrives, the server still streams the real idle loop at zero GPU cost (one switch per session, at stream start).
+- The remaining softness is a decoder-resolution property that E4d (identity-distilled TAESD) targets.

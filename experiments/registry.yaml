@@ -196,10 +196,15 @@ E4a.po2:
   note: "the reported AFTER is whichever of po0/po2 has SyncNet offset 0 (offset is a per-model calibration)"
 
 E2e:
-  title: Idle-state mode - generate through silence vs show raw idle frames
+  title: Idle-state mode - how silence is rendered inside a streaming session
   kind: stream_bench
-  parent: E3c best config
-  changes: "silence handling: skip inference + raw idle frame (current) -> keep generating with silent audio"
-  hypothesis: "removes the sharp(real)/soft(generated) texture switch at speech onsets/offsets seen in docs/figures/idle_transition_smoke.jpg; costs GPU in silence; risk: mouth jitter during silence"
-  metric: "boundary texture jump (mouth-crop Laplacian-variance ratio across +-3 frames of each VAD transition), mouth openness during silence, LSE"
-  status: planned
+  parent: E3c selected (chunk 100 / lookahead 120), final model
+  dataset: D2 ([1.6 s silence | test_a | 1.6 s silence], real-time paced; frame-aligned cuts)
+  metric: "texture_jump = max |d sharpness| (Laplacian var of mouth crop) within +-4 frames of each generated<->real switch / median |d| elsewhere (1.0 = like normal motion); silence mouth openness (landmarks); LSE on speech part"
+  variants:
+    E2e.0: "real idle frames, 3-frame fade (previous default): jump 5.74x/10.69x over 20 switches, silence open 0.015/0.022, GPU 74%, LSE-C 4.64, s2f 206 ms"
+    E2e.1: "generate through silence: jump 1.65x/2.45x over 20 switches, silence open 0.022/0.040, GPU 100%, LSE-C 4.68, s2f 240 ms"
+    E2e.2: "real idle frames, 8-frame fade: jump 2.99x/6.88x over 20 switches, silence open 0.015/0.022, GPU 76%, LSE-C 4.55, s2f 205 ms"
+    E2e.3: "hybrid, bridge pauses < 1 s + 8-frame fade: jump 5.23x/7.62x over 6 switches, silence open 0.017/0.022, GPU 83%, LSE-C 4.57, s2f 234 ms"
+  status: done
+  decision: "SELECT E2e.1 (idle_mode=generate): only variant whose switches look like normal motion (1.65x vs 5.7x); best LSE-C; silent mouth visibly closed and stable (docs/figures/E2e_silence_compare.jpg), softer than real footage. Costs: +34 ms speech->frame p50 (206 -> 240), GPU always on during a session (30 ms/frame of 40). Pre-audio idle loop stays real footage (no GPU)."
