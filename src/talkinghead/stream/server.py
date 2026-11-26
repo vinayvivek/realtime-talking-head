@@ -30,6 +30,7 @@ from .engine import SR, StreamConfig, StreamEngine
 log = get_logger("server")
 STATIC = Path(__file__).parent / "static"
 MAX_CHUNK_SAMPLES = SR // 2  # 500 ms contract
+MAX_AHEAD_S = 1.0             # audio may lead the wall clock by at most this much (real-time guard)
 FRAME_PERIOD = 1 / 25
 
 app = FastAPI()
@@ -81,6 +82,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 return
             await ws.send_bytes(payload)
 
+    t_audio0, audio_s, dropped = 0.0, 0.0, 0
     idle_task = asyncio.create_task(idle_until_audio())
     send_task = asyncio.create_task(sender())
     try:
@@ -91,10 +93,21 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 if len(pcm) > MAX_CHUNK_SAMPLES:
                     await ws.send_text(json.dumps({"type": "error", "msg": "chunk > 500 ms"}))
                     continue
+                now = loop.time()
                 if not started.is_set():
                     started.set()
                     engine.start()
+                    t_audio0, audio_s = now, 0.0
                     log.info(f"session {sid}: audio stream started")
+                # real-time guard: a session may not deliver audio more than 1 s ahead of the wall clock
+                # (e.g. two sources pushing into one session) - that would only build backlog latency
+                if audio_s + len(pcm) / SR > (now - t_audio0) + MAX_AHEAD_S:
+                    dropped += 1
+                    if dropped == 1:
+                        log.warning(f"session {sid}: audio arriving faster than real time - dropping chunks")
+                        await ws.send_text(json.dumps({"type": "error", "msg": "audio faster than real time"}))
+                    continue
+                audio_s += len(pcm) / SR
                 engine.push_audio(pcm.astype(np.float32) / 32768.0)
             elif msg.get("text"):
                 if json.loads(msg["text"]).get("type") == "end":
