@@ -82,18 +82,20 @@ async function streamFile(file) {
 }
 
 async function streamMic() {
-  ac = ac || new AudioContext();
-  const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true}});
+  // a 16 kHz AudioContext makes the browser resample the mic properly (anti-aliased), no manual decimation
+  const mac = new AudioContext({sampleRate: 16000});
+  const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}});
   await connect();
-  const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1);
-  const ratio = ac.sampleRate / 16000, chunkMs = +document.getElementById('chunk').value; let acc = [];
+  const src = mac.createMediaStreamSource(stream), proc = mac.createScriptProcessor(1024, 1, 1);
+  const mute = mac.createGain(); mute.gain.value = 0;  // keep the graph running without echoing the mic
+  const chunkMs = +document.getElementById('chunk').value; let acc = [];
   proc.onaudioprocess = (e) => {
     const x = e.inputBuffer.getChannelData(0);
-    for (let i = 0; i < x.length / ratio; i++) acc.push(x[Math.floor(i * ratio)]);  // simple decimation (demo only)
+    for (let i = 0; i < x.length; i++) acc.push(x[i]);
     while (acc.length >= 16 * chunkMs) { ws.send(toInt16(Float32Array.from(acc.splice(0, 16 * chunkMs))).buffer); }
   };
-  src.connect(proc); proc.connect(ac.destination);
-  stopFn = () => { proc.disconnect(); stream.getTracks().forEach(t => t.stop()); ws.send(JSON.stringify({type: 'end'})); };
+  src.connect(proc); proc.connect(mute); mute.connect(mac.destination);
+  stopFn = () => { proc.disconnect(); stream.getTracks().forEach(t => t.stop()); mac.close(); ws.send(JSON.stringify({type: 'end'})); };
 }
 
 document.getElementById('file').onchange = async (e) => { setBusy(true); await streamFile(e.target.files[0]); };
