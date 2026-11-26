@@ -1,0 +1,130 @@
+"""WebSocket demo server.
+
+  GET  /            browser client (static/index.html): mic or file -> audio chunks; frames <- JPEG
+  WS   /ws          binary in : int16 PCM, 16 kHz mono, <= 500 ms per message (larger -> rejected)
+                    text   in : {"type":"end"} to finish the utterance stream
+                    binary out: 8-byte header [uint32 frame_idx][uint32 flags] + JPEG bytes
+                    text   out: {"type":"stats", ...} when the stream ends (TTFF, FPS, latency)
+  Before the first audio chunk the idle loop is streamed at 25 fps, so the face is alive on connect.
+
+Run:  python -m talkinghead.stream.server --lora ckpt/E4a/lora_best.pt     (then open http://localhost:8000)
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import struct
+from pathlib import Path
+
+import cv2
+import numpy as np
+import uvicorn
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse
+
+from ..utils.common import get_logger
+from .bench import build, warmup
+from .engine import SR, StreamConfig, StreamEngine
+
+log = get_logger("server")
+STATIC = Path(__file__).parent / "static"
+MAX_CHUNK_SAMPLES = SR // 2  # 500 ms contract
+FRAME_PERIOD = 1 / 25
+
+app = FastAPI()
+STATE: dict = {}
+
+
+def jpeg(frame: np.ndarray, q: int = 85) -> bytes:
+    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, q])
+    assert ok
+    return buf.tobytes()
+
+
+@app.get("/")
+async def index() -> HTMLResponse:
+    return HTMLResponse((STATIC / "index.html").read_text())
+
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket) -> None:
+    await ws.accept()
+    loop = asyncio.get_running_loop()
+    out_q: asyncio.Queue = asyncio.Queue(maxsize=256)
+    model, av = STATE["model"], STATE["avatar"]
+
+    def on_frame(i: int, frame: np.ndarray, info: dict) -> None:  # called from the engine worker thread
+        payload = struct.pack("<II", i, 1 if info["speech"] else 0) + jpeg(frame)
+        loop.call_soon_threadsafe(out_q.put_nowait, payload)
+
+    engine = StreamEngine(model, av, StreamConfig(**STATE["stream_cfg"]), on_frame=on_frame)
+    started = asyncio.Event()
+
+    async def idle_until_audio() -> None:
+        k = 0
+        while not started.is_set():
+            await ws.send_bytes(struct.pack("<II", 0xFFFFFFFF, 0) + jpeg(av.compose_fast(k, None)))
+            k += 1
+            await asyncio.sleep(FRAME_PERIOD)
+
+    async def sender() -> None:
+        while True:
+            payload = await out_q.get()
+            if payload is None:
+                return
+            await ws.send_bytes(payload)
+
+    idle_task = asyncio.create_task(idle_until_audio())
+    send_task = asyncio.create_task(sender())
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg.get("bytes") is not None:
+                pcm = np.frombuffer(msg["bytes"], np.int16)
+                if len(pcm) > MAX_CHUNK_SAMPLES:
+                    await ws.send_text(json.dumps({"type": "error", "msg": "chunk > 500 ms"}))
+                    continue
+                if not started.is_set():
+                    started.set()
+                    engine.start()
+                engine.push_audio(pcm.astype(np.float32) / 32768.0)
+            elif msg.get("text"):
+                if json.loads(msg["text"]).get("type") == "end":
+                    break
+            elif msg.get("type") == "websocket.disconnect":
+                raise WebSocketDisconnect()
+        engine.end()
+        await asyncio.to_thread(engine.join)
+        await out_q.put(None)
+        await send_task
+        await ws.send_text(json.dumps({"type": "stats", **engine.summary()}))
+    except WebSocketDisconnect:
+        engine.end()
+    finally:
+        started.set()
+        idle_task.cancel()
+        send_task.cancel()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--decoder", default="taesd")
+    ap.add_argument("--lora", default=None)
+    ap.add_argument("--idle-split", default="idle_curated")
+    ap.add_argument("--lookahead-ms", type=int, default=200)
+    ap.add_argument("--max-batch", type=int, default=8)
+    ap.add_argument("--prompt-offset", type=int, default=0)
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8000)
+    args = ap.parse_args()
+    model, av = build(args.decoder, args.lora, args.idle_split)
+    warmup(model, av, args.max_batch)
+    STATE.update(model=model, avatar=av, stream_cfg={"lookahead_ms": args.lookahead_ms, "max_batch": args.max_batch,
+                                                     "prompt_offset": args.prompt_offset})
+    log.info(f"ready on http://{args.host}:{args.port}")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

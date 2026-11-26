@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talking Head Stream</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e8e8ea; --mut:#9aa0aa; --acc:#4f8cff; --card:#171a21; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  canvas { width:100%; max-width:720px; aspect-ratio:1; background:#000; border-radius:10px; display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; align-items:center; }
+  button, label.btn { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font:inherit; }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=number] { width:70px; background:var(--card); color:var(--fg); border:1px solid #333; border-radius:6px; padding:4px; }
+  pre { background:var(--card); padding:10px; border-radius:8px; overflow:auto; font-size:12px; color:var(--mut); }
+  .dot { width:10px; height:10px; border-radius:50%; background:#555; display:inline-block; }
+  .dot.on { background:#3ecf6e; }
+</style>
+</head>
+<body>
+<main>
+  <h2>Real-time talking head</h2>
+  <canvas id="cv" width="720" height="720"></canvas>
+  <div class="row">
+    <button id="mic">Start mic</button>
+    <label class="btn">Stream a WAV/MP3 file<input id="file" type="file" accept="audio/*" hidden></label>
+    <button id="stop" disabled>Stop</button>
+    <span>chunk ms <input id="chunk" type="number" value="200" min="20" max="500" step="20"></span>
+    <span>audio delay ms <input id="delay" type="number" value="350" min="0" max="2000" step="10"></span>
+    <span class="dot" id="speech"></span><span id="fps">– fps</span>
+  </div>
+  <pre id="log">connect: idle loop plays until audio arrives. Audio is sent as 16 kHz int16 chunks (≤500 ms). Local playback is delayed by "audio delay" so lips and sound line up.</pre>
+</main>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const logEl = document.getElementById('log'), fpsEl = document.getElementById('fps'), dot = document.getElementById('speech');
+let ws, ac, stopFn = null, frameTimes = [];
+const log = (s) => { logEl.textContent = s; };
+
+function connect() {
+  return new Promise((res) => {
+    ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType = 'arraybuffer';
+    ws.onopen = () => res();
+    ws.onmessage = async (ev) => {
+      if (typeof ev.data === 'string') { const m = JSON.parse(ev.data); log(JSON.stringify(m, null, 2)); return; }
+      const dv = new DataView(ev.data); const flags = dv.getUint32(4, true);
+      dot.classList.toggle('on', flags === 1);
+      const bmp = await createImageBitmap(new Blob([ev.data.slice(8)], {type: 'image/jpeg'}));
+      ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const now = performance.now(); frameTimes.push(now); frameTimes = frameTimes.filter(t => now - t < 1000);
+      fpsEl.textContent = `${frameTimes.length} fps`;
+    };
+    ws.onclose = () => log('disconnected');
+  });
+}
+
+function toInt16(f32) { const o = new Int16Array(f32.length); for (let i = 0; i < f32.length; i++) o[i] = Math.max(-1, Math.min(1, f32[i])) * 32767; return o; }
+
+async function resample16k(buf) {
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+
+async function streamFile(file) {
+  ac = ac || new AudioContext();
+  const buf = await ac.decodeAudioData(await file.arrayBuffer());
+  const pcm = await resample16k(buf);
+  const chunkMs = +document.getElementById('chunk').value, n = 16 * chunkMs;
+  await connect();
+  // local playback delayed so it lines up with frames that arrive after the pipeline latency
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+  src.start(ac.currentTime + (+document.getElementById('delay').value) / 1000);
+  const t0 = performance.now(); let k = 0, stopped = false;
+  stopFn = () => { stopped = true; try { src.stop(); } catch (e) {} };
+  for (let s = 0; s < pcm.length && !stopped; s += n, k++) {
+    const wait = t0 + (k + 1) * chunkMs - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    ws.send(toInt16(pcm.subarray(s, s + n)).buffer);
+  }
+  ws.send(JSON.stringify({type: 'end'}));
+}
+
+async function streamMic() {
+  ac = ac || new AudioContext();
+  const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true}});
+  await connect();
+  const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1);
+  const ratio = ac.sampleRate / 16000, chunkMs = +document.getElementById('chunk').value; let acc = [];
+  proc.onaudioprocess = (e) => {
+    const x = e.inputBuffer.getChannelData(0);
+    for (let i = 0; i < x.length / ratio; i++) acc.push(x[Math.floor(i * ratio)]);  // simple decimation (demo only)
+    while (acc.length >= 16 * chunkMs) { ws.send(toInt16(Float32Array.from(acc.splice(0, 16 * chunkMs))).buffer); }
+  };
+  src.connect(proc); proc.connect(ac.destination);
+  stopFn = () => { proc.disconnect(); stream.getTracks().forEach(t => t.stop()); ws.send(JSON.stringify({type: 'end'})); };
+}
+
+document.getElementById('file').onchange = async (e) => { setBusy(true); await streamFile(e.target.files[0]); };
+document.getElementById('mic').onclick = async () => { setBusy(true); await streamMic(); };
+document.getElementById('stop').onclick = () => { stopFn && stopFn(); setBusy(false); };
+function setBusy(b) { document.getElementById('stop').disabled = !b; document.getElementById('mic').disabled = b; }
+connect();  // idle loop on page load
+</script>
+</body>
+</html>
