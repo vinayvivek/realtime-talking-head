@@ -18,5 +18,5 @@ Machine-readable records:
 - `ckpt/<run>/{config,history,summary}.json` (local; the LoRA weights are published separately)
 
 Status as of 2026-11-26:
-- **done:** E0, E0.5, GT, E1, E3b, E2a, E2c, E4a (train), E4.before, E4a.po0 (AFTER), E4a.po2 (rejected)
-- **next:** E3c streaming sweep → final clip → E5 robustness → E6 final
+- **done:** E0, E0.5, GT, E1, E3b, E2a, E2c, E4a (train), E4.before, E4a.po0 (AFTER), E4a.po2 (rejected), E3c (streaming; selected chunk 100 / lookahead 120)
+- **next:** E2e (idle texture switch) → final 30 s clip → E5 robustness → E6 final → README / write-up / demo

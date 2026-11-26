@@ -32,8 +32,23 @@ Dataset D2. RTX 4050 Laptop (6 GB). test_a = 30 s scripted clip, test_b = 71 s u
 |---|---|---|---|---|---|---|---|
 | E4a | 2.99 M | 1990 frames (79.6 s) | 1500 × 16 | 0.61 | 3.6 GB | 0.1060 → 0.0546 | 0.456 → 0.813 |
 
+## Streaming (E3c): final model, real-time paced, median of 3 runs
+
+| Chunk ms | Lookahead ms | Speech→frame p50 / p95 ms | TTFF ms | FPS | GPU ms/frame | LSE-C | LSE-D | offset |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 120 | 208 / 279 | 183 | 25.2 | 29.5 | 4.55 | 8.36 | 0 |
+| 100 | 200 | 287 / 359 | 282 | 25.3 | 29.5 | 4.62 | 8.32 | 0 |
+| 100 | 320 | 408 / 479 | 383 | 25.4 | 29.5 | 4.59 | 8.39 | 0 |
+| 200 | 120 | 282 / 391 | 81 | 25.2 | 21.4 | 4.54 | 8.43 | 0 |
+| 200 | 200 | 363 / 471 | 318 | 25.4 | 21.5 | 4.57 | 8.36 | 0 |
+| 200 | 320 | 482 / 591 | 281 | 25.4 | 21.4 | 4.62 | 8.34 | 0 |
+| 500 | 120 | 525 / 741 | 170 | 25.5 | 21.3 | 4.51 | 8.42 | 0 |
+| 500 | 200 | 606 / 821 | 154 | 25.5 | 21.3 | 4.54 | 8.42 | 0 |
+| 500 | 320 | 725 / 941 | 104 | 25.3 | 21.5 | 4.64 | 8.35 | 0 |
+
 ## Figures
 
+- `docs/figures/E3c_streaming.png`: streaming latency vs sync quality
 - `docs/figures/results.png`: all experiments, test_a
 - `docs/figures/E4a_training.png`: LoRA training curves
 - `docs/figures/before_after_test_a_grid.jpg`: before/after frames + mouth zoom

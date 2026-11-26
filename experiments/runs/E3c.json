@@ -1,5 +1,5 @@
 {
-  "note": "timing medians over 3 real-time runs recovered from runs/e3c_sweep.log; LSE scoring hung (GPU Xid 31/154) and is pending a re-score",
+  "note": "timing: medians of 3 real-time runs; LSE: first run's streamed video, speech part (30 s); offline reference E4a.po0 LSE-C 4.84 / LSE-D 8.44",
   "results": [
     {
       "chunk_ms": 100,
@@ -12,7 +12,10 @@
       "peak_vram_mb_median": 1972.2,
       "speech_to_frame_ms_p50_median": 208.1,
       "speech_to_frame_ms_p95_median": 278.9,
-      "video": "outputs/stream/E3c_c100_l120.mp4"
+      "video": "outputs/stream/E3c_c100_l120.mp4",
+      "lse_d": 8.361884117126465,
+      "lse_c": 4.552493095397949,
+      "offset": 0
     },
     {
       "chunk_ms": 100,
@@ -25,7 +28,10 @@
       "peak_vram_mb_median": 1972.2,
       "speech_to_frame_ms_p50_median": 287.0,
       "speech_to_frame_ms_p95_median": 359.2,
-      "video": "outputs/stream/E3c_c100_l200.mp4"
+      "video": "outputs/stream/E3c_c100_l200.mp4",
+      "lse_d": 8.317724227905273,
+      "lse_c": 4.622976303100586,
+      "offset": 0
     },
     {
       "chunk_ms": 100,
@@ -38,7 +44,10 @@
       "peak_vram_mb_median": 1972.2,
       "speech_to_frame_ms_p50_median": 407.6,
       "speech_to_frame_ms_p95_median": 479.2,
-      "video": "outputs/stream/E3c_c100_l320.mp4"
+      "video": "outputs/stream/E3c_c100_l320.mp4",
+      "lse_d": 8.391362190246582,
+      "lse_c": 4.594361305236816,
+      "offset": 0
     },
     {
       "chunk_ms": 200,
@@ -51,7 +60,10 @@
       "peak_vram_mb_median": 2052.3,
       "speech_to_frame_ms_p50_median": 281.7,
       "speech_to_frame_ms_p95_median": 391.1,
-      "video": "outputs/stream/E3c_c200_l120.mp4"
+      "video": "outputs/stream/E3c_c200_l120.mp4",
+      "lse_d": 8.431051254272461,
+      "lse_c": 4.544904708862305,
+      "offset": 0
     },
     {
       "chunk_ms": 200,
@@ -64,7 +76,10 @@
       "peak_vram_mb_median": 2052.3,
       "speech_to_frame_ms_p50_median": 363.1,
       "speech_to_frame_ms_p95_median": 471.1,
-      "video": "outputs/stream/E3c_c200_l200.mp4"
+      "video": "outputs/stream/E3c_c200_l200.mp4",
+      "lse_d": 8.36312484741211,
+      "lse_c": 4.5721235275268555,
+      "offset": 0
     },
     {
       "chunk_ms": 200,
@@ -77,7 +92,10 @@
       "peak_vram_mb_median": 2052.3,
       "speech_to_frame_ms_p50_median": 481.8,
       "speech_to_frame_ms_p95_median": 590.9,
-      "video": "outputs/stream/E3c_c200_l320.mp4"
+      "video": "outputs/stream/E3c_c200_l320.mp4",
+      "lse_d": 8.343225479125977,
+      "lse_c": 4.620635986328125,
+      "offset": 0
     },
     {
       "chunk_ms": 500,
@@ -90,7 +108,10 @@
       "peak_vram_mb_median": 2172.5,
       "speech_to_frame_ms_p50_median": 524.7,
       "speech_to_frame_ms_p95_median": 741.4,
-      "video": "outputs/stream/E3c_c500_l120.mp4"
+      "video": "outputs/stream/E3c_c500_l120.mp4",
+      "lse_d": 8.420230865478516,
+      "lse_c": 4.514102935791016,
+      "offset": 0
     },
     {
       "chunk_ms": 500,
@@ -103,7 +124,10 @@
       "peak_vram_mb_median": 2172.5,
       "speech_to_frame_ms_p50_median": 605.5,
       "speech_to_frame_ms_p95_median": 820.8,
-      "video": "outputs/stream/E3c_c500_l200.mp4"
+      "video": "outputs/stream/E3c_c500_l200.mp4",
+      "lse_d": 8.417998313903809,
+      "lse_c": 4.537222862243652,
+      "offset": 0
     },
     {
       "chunk_ms": 500,
@@ -116,7 +140,10 @@
       "peak_vram_mb_median": 2172.5,
       "speech_to_frame_ms_p50_median": 724.7,
       "speech_to_frame_ms_p95_median": 941.3,
-      "video": "outputs/stream/E3c_c500_l320.mp4"
+      "video": "outputs/stream/E3c_c500_l320.mp4",
+      "lse_d": 8.347467422485352,
+      "lse_c": 4.644542694091797,
+      "offset": 0
     }
   ]
 }

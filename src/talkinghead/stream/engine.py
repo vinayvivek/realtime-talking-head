@@ -36,7 +36,7 @@ SPF = SR // FPS  # 640 samples per video frame
 
 @dataclass
 class StreamConfig:
-    lookahead_ms: int = 200        # audio beyond frame start that must have arrived (>= 120 ms window edge)
+    lookahead_ms: int = 120        # (E3c-selected) audio beyond frame start that must have arrived (>= 120 ms window edge)
     window_s: float = 8.0          # rolling Whisper context
     max_batch: int = 8             # frames per GPU call
     vad_mode: int = 2              # webrtcvad aggressiveness 0..3

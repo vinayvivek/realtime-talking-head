@@ -1,0 +1,39 @@
+{
+  "exp_id": "E3c.c500_l200",
+  "time": "2026-11-26 21:45",
+  "stage": "E3c",
+  "variant": "stream chunk 500 ms, lookahead 200 ms",
+  "dataset": "test_a(stream)",
+  "config_hash": "cea7aaf206",
+  "git": "6272be3",
+  "notes": "",
+  "lse_d": 8.418,
+  "lse_c": 4.5372,
+  "fps": 25.5,
+  "ttff_ms": 153.9,
+  "peak_vram_mb": 2172.5,
+  "config": {
+    "chunk_ms": 500,
+    "lookahead_ms": 200,
+    "model": "E4a LoRA, taesd, idle_curated, po0"
+  },
+  "metrics": {
+    "lse_d": 8.417998313903809,
+    "lse_c": 4.537222862243652,
+    "fps": 25.5,
+    "ttff_ms": 153.9,
+    "peak_vram_mb": 2172.5,
+    "chunk_ms": 500,
+    "lookahead_ms": 200,
+    "ttff_ms_median": 153.9,
+    "sustained_fps_median": 25.5,
+    "frame_latency_ms_p50_median": 166.1,
+    "frame_latency_ms_p95_median": 287.5,
+    "gpu_ms_per_generated_frame_p50_median": 21.3,
+    "peak_vram_mb_median": 2172.5,
+    "speech_to_frame_ms_p50_median": 605.5,
+    "speech_to_frame_ms_p95_median": 820.8,
+    "video": "outputs/stream/E3c_c500_l200.mp4",
+    "offset": 0
+  }
+}

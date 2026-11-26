@@ -5,7 +5,7 @@ state at both ends. The recorded frames are written with the fed audio, so the s
 LSE / identity evaluation as offline renders.
 
 Usage:
-  python -m talkinghead.stream.bench --chunk-ms 200 --lookahead-ms 200 --decoder taesd --out outputs/stream/run.mp4
+  python -m talkinghead.stream.bench --chunk-ms 100 --lookahead-ms 120 --decoder taesd --out outputs/stream/run.mp4
   python -m talkinghead.stream.bench --unthrottled ...     # capacity: feed everything at once
 """
 from __future__ import annotations
@@ -100,8 +100,8 @@ def main() -> None:
     ap.add_argument("--decoder", default="taesd")
     ap.add_argument("--lora", default=None)
     ap.add_argument("--idle-split", default="idle_curated")
-    ap.add_argument("--chunk-ms", type=int, default=200)
-    ap.add_argument("--lookahead-ms", type=int, default=200)
+    ap.add_argument("--chunk-ms", type=int, default=100)
+    ap.add_argument("--lookahead-ms", type=int, default=120)
     ap.add_argument("--window-s", type=float, default=8.0)
     ap.add_argument("--max-batch", type=int, default=8)
     ap.add_argument("--prompt-offset", type=int, default=0)

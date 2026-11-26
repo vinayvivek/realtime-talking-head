@@ -31,7 +31,7 @@ eval:             ## render + evaluate one registry experiment, e.g. make eval E
 	$(ENV) $(PY) scripts/run_experiment.py --from-registry $(EXP)
 
 stream:           ## streaming benchmark (TTFF / sustained FPS / latency) on the 30 s test clip
-	$(ENV) $(PY) -m talkinghead.stream.bench --decoder $(DECODER) --lora $(LORA) --chunk-ms 200 --repeats 5 --out outputs/stream/test_a.mp4
+	$(ENV) $(PY) -m talkinghead.stream.bench --decoder $(DECODER) --lora $(LORA) --chunk-ms 100 --lookahead-ms 120 --repeats 5 --out outputs/stream/test_a.mp4
 
 serve:            ## WebSocket demo at http://127.0.0.1:8000
 	$(ENV) $(PY) -m talkinghead.stream.server --decoder $(DECODER) --lora $(LORA)

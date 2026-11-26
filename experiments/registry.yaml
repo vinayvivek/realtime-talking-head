@@ -140,12 +140,17 @@ E3a:
   note: "external reference point; non-commercial weights, evaluation only"
 
 E3c:
-  title: Streaming - chunk size x lookahead sweep
+  title: Streaming - chunk size x lookahead sweep (final model, real-time paced, 3 runs each)
   kind: stream_bench
-  parent: best E4 config
+  parent: E4a.po0 (LoRA + TAESD + idle_curated, prompt_offset 0)
   changes: "chunk_ms in {100,200,500}; lookahead_ms in {120,200,320}"
-  hypothesis: "TTFF ~ chunk + lookahead + compute; LSE of streamed output approaches offline as lookahead grows"
-  status: planned
+  hypothesis: "speech-to-frame latency ~ chunk + lookahead + compute; LSE of streamed output approaches offline as lookahead grows"
+  dataset: D2 (test_a, speech from t=0, 1 s tail silence)
+  status: done
+  result: "all 9 configs sustain 25 fps (GPU 21-30 ms/frame). Speech->frame p50 208 ms (100/120) .. 725 ms (500/320). Streamed LSE-C 4.51-4.64 vs offline 4.84 (-4..-7%), offset 0 everywhere; lookahead effect on LSE-C within window noise (+-0.05)"
+  decision: "SELECT chunk 100 ms / lookahead 120 ms: speech->frame 208 ms p50 / 279 ms p95, TTFF 183 ms, 25.2 fps, LSE-C 4.55, GPU 29.5 ms/frame (73% of the 40 ms budget). Hypothesis on lookahead REJECTED: extra right-context does not measurably help sync"
+  figure: docs/figures/E3c_streaming.png
+  note: "first scoring attempt hung -> GPU Xid 31/154 (incident 2); timing recovered from log, LSE re-scored after reboot"
 
 E5:
   title: Robustness (noise 20/10 dB SNR, 8 kHz telephone band, inserted silences, +-15% tempo)

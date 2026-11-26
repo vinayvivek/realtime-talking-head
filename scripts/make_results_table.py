@@ -65,7 +65,17 @@ def main() -> None:
                  f"{s['gpu_hours']:.2f} | {s['peak_vram_mb'] / 1024:.1f} GB | "
                  f"{h[0]['val_l1_lower']:.4f} → {s['best']['val_l1_lower']:.4f} | "
                  f"{h[0]['val_sync_cos']:.3f} → {s['best']['val_sync_cos']:.3f} |")
-    L += ["", "## Figures", "", "- `docs/figures/results.png`: all experiments, test_a",
+    e3c = ROOT / "experiments" / "runs" / "E3c.json"
+    if e3c.exists():
+        L += ["", "## Streaming (E3c): final model, real-time paced, median of 3 runs", "",
+              "| Chunk ms | Lookahead ms | Speech→frame p50 / p95 ms | TTFF ms | FPS | GPU ms/frame | LSE-C | LSE-D | offset |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for r in sorted(json.loads(e3c.read_text())["results"], key=lambda r: (r["chunk_ms"], r["lookahead_ms"])):
+            L.append(f"| {r['chunk_ms']} | {r['lookahead_ms']} | {r['speech_to_frame_ms_p50_median']:.0f} / "
+                     f"{r['speech_to_frame_ms_p95_median']:.0f} | {r['ttff_ms_median']:.0f} | {r['sustained_fps_median']:.1f} | "
+                     f"{r['gpu_ms_per_generated_frame_p50_median']:.1f} | {f(r.get('lse_c'), 2)} | {f(r.get('lse_d'), 2)} | "
+                     f"{f(r.get('offset'))} |")
+    L += ["", "## Figures", "", "- `docs/figures/E3c_streaming.png`: streaming latency vs sync quality", "- `docs/figures/results.png`: all experiments, test_a",
           "- `docs/figures/E4a_training.png`: LoRA training curves",
           "- `docs/figures/before_after_test_a_grid.jpg`: before/after frames + mouth zoom", ""]
     out = ROOT / "docs" / "07_results_summary.md"

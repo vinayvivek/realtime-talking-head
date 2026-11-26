@@ -112,7 +112,7 @@ def main() -> None:
     ap.add_argument("--decoder", default="taesd")
     ap.add_argument("--lora", default=None)
     ap.add_argument("--idle-split", default="idle_curated")
-    ap.add_argument("--lookahead-ms", type=int, default=200)
+    ap.add_argument("--lookahead-ms", type=int, default=120)
     ap.add_argument("--max-batch", type=int, default=8)
     ap.add_argument("--prompt-offset", type=int, default=0)
     ap.add_argument("--host", default="127.0.0.1")

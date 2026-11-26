@@ -203,3 +203,56 @@ Same pipeline for both (TAESD + curated idle loop). The only difference is the U
   2. The SyncNet scorer runs with a per-call timeout.
   3. Scoring runs in its own process **after** the render process exits, so only one CUDA context is alive at a time.
   4. If it recurs, upgrade the NVIDIA driver (565 → 570+).
+
+## E3c — Streaming: chunk size × lookahead (final model)
+
+**Setup:**
+- **Model:** final AFTER model (E4a LoRA + TAESD + curated idle loop, no extra delay).
+- **Input:** test_a audio fed at **real-time pace** in chunks (speech starts at t=0, 1 s of tail silence).
+- **Repeats:** 3 per config, reporting the median.
+- **Quality check:** the first run's streamed video is scored with LSE (speech part).
+
+**Metrics:**
+- **Speech→frame latency** = emit time − end of the 40 ms of audio the frame depicts. This is buffering + lookahead + queueing + compute: what a viewer experiences.
+- **TTFF** = first frame emitted − first chunk delivered.
+- **Sustained FPS:** cannot exceed 25 by construction (audio arrives in real time).
+
+![streaming](figures/E3c_streaming.png)
+
+| Chunk | Lookahead | Speech→frame p50 / p95 | TTFF | FPS | GPU ms/frame | Peak VRAM | LSE-C | LSE-D | Offset |
+|---|---|---|---|---|---|---|---|---|---|
+| **100** | **120** | **208 / 279** | 183 | 25.2 | 29.5 | 1.9 GB | 4.55 | 8.36 | 0 |
+| 100 | 200 | 287 / 359 | 282 | 25.3 | 29.5 | 1.9 GB | 4.62 | 8.32 | 0 |
+| 100 | 320 | 408 / 479 | 383 | 25.4 | 29.5 | 1.9 GB | 4.59 | 8.39 | 0 |
+| 200 | 120 | 282 / 391 | 81 | 25.2 | 21.4 | 2.0 GB | 4.54 | 8.43 | 0 |
+| 200 | 200 | 363 / 471 | 318 | 25.4 | 21.5 | 2.0 GB | 4.57 | 8.36 | 0 |
+| 200 | 320 | 482 / 591 | 281 | 25.4 | 21.4 | 2.0 GB | 4.62 | 8.34 | 0 |
+| 500 | 120 | 525 / 741 | 170 | 25.5 | 21.3 | 2.1 GB | 4.51 | 8.42 | 0 |
+| 500 | 200 | 606 / 821 | 154 | 25.5 | 21.3 | 2.1 GB | 4.54 | 8.42 | 0 |
+| 500 | 320 | 725 / 941 | 104 | 25.3 | 21.5 | 2.1 GB | 4.64 | 8.35 | 0 |
+| *offline (E4a.po0)* | | | | *34.0 (unthrottled)* | | | *4.84* | *8.44* | *0* |
+
+**Findings:**
+1. **Real time on a 6 GB laptop GPU:** every config sustains 25 fps. Smaller chunks cost more GPU per frame (29.5 vs 21.4 ms), because Whisper re-encodes its rolling window on every GPU step and 100 ms chunks yield only 2–3 frames per step. Even so, the GPU stays at 73% of the 40 ms budget.
+2. **Streaming costs 4–7% LSE-C** vs offline, from truncated right-context in Whisper's bidirectional encoder. Offset is 0 everywhere.
+3. **Lookahead hypothesis rejected.** More lookahead (120 → 320 ms) changes LSE-C by at most ±0.08, inside the window noise (±0.3–1.0), while adding 200 ms of latency. Lookahead is set to the 120 ms minimum, which MuseTalk's ±2-frame audio window requires anyway.
+4. **TTFF is a misleading headline on its own:** with 500 ms chunks it looks best (104 ms), yet the viewer waits 525–725 ms, because TTFF starts counting only once half a second of speech has been buffered into the first chunk. Speech→frame latency is the honest metric and is reported alongside TTFF.
+
+**Decision:** **chunk 100 ms, lookahead 120 ms.**
+- Speech→frame **208 ms p50 / 279 ms p95**; TTFF 183 ms.
+- 25.2 fps sustained; LSE-C 4.55 (offline 4.84, real video 5.02).
+- This is now the default in `StreamConfig`, the benchmark, the server and the browser client.
+
+**Latency budget at the selected config (p50 208 ms):**
+- chunk buffering ~50 ms on average (half of 100 ms)
+- lookahead 120 ms
+- queueing + GPU (Whisper + UNet + TAESD for 2–3 frames) + compose ~40 ms
+
+**Open artefact → E2e:** a texture switch between generated (softer) and real idle (sharper) mouth frames at speech onsets and offsets (`figures/idle_transition_smoke.jpg`).
+
+**GPU incident 2 follow-up:**
+- After the reboot, a 12-cycle subprocess stress test (H2D weight loads after idle gaps) **passed with no Xid**, so the fault was **not reproduced**.
+- The runtime-D3 hypothesis is weakened, because incident 2 occurred with persistence mode on.
+- `NVreg_DynamicPowerManagement=0x00` was applied as a harmless precaution (active from the next boot), but it is **not claimed as the fix**.
+- Continuous GPU telemetry (temperature, power, clocks, throttle reasons, PCIe link; every 2 s) now runs during all jobs (`runs/gpu_telemetry.csv`) to capture state before any future fault.
+- Driver change (565 NFB → 570 production) is held pending the 575/580 history.
