@@ -67,7 +67,9 @@ E2a:
   hypothesis: "SyncNet offset -2 -> 0; LSE (best-shift metric) ~unchanged; perceived sync better"
   dataset: D2
   args: [--decoder, taesd, --idle-split, idle, --prompt-offset, "2"]
-  status: planned
+  status: done
+  result: "offset -2 -> 0 on test_a AND test_b; paired LSE-C -0.04+-0.16 (a), -0.00+-0.26 (b), LSE-D -0.02/-0.05 = noise (LSE is best-shift by design); ID/LPIPS unchanged"
+  decision: "ACCEPT - removes an 80 ms mouth-leads-audio error at zero cost"
 
 E2c:
   title: Curated contiguous idle loop
@@ -77,7 +79,9 @@ E2c:
   hypothesis: "removes 12.8 px loop jump and upward-gaze frames; ID up slightly, sync unchanged"
   dataset: D2
   args: [--decoder, taesd, --idle-split, idle_curated]
-  status: planned
+  status: done
+  result: "paired LSE-C +0.15+-0.41 (a), -0.09+-0.32 (b) = noise; ID +0.003/+0.003; loop landmark jump 12.8 -> 4.4 px (max), gaze-up frames removed"
+  decision: "ACCEPT - removes a visible loop discontinuity at zero metric cost"
 
 E2b:
   title: Blend feathering (upstream realtime value)
@@ -153,3 +157,30 @@ E6:
   title: Final configuration, full comparison table, before/after video
   kind: render_eval
   status: planned
+
+E4.before:
+  title: BEFORE - pretrained MuseTalk 1.5 at the accepted pipeline config (TAESD + po2 + idle_curated)
+  kind: render_eval
+  parent: E3b + E2a + E2c
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle_curated, --prompt-offset, "2"]
+  status: queued
+
+E4a.po0:
+  title: AFTER candidate - LoRA E4a, no mouth delay (measures the fine-tuned model's native A/V offset)
+  kind: render_eval
+  parent: E4.before
+  changes: "UNet + LoRA (ckpt/E4a/lora_best.pt); prompt_offset 2 -> 0"
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle_curated, --prompt-offset, "0", --lora-path, ckpt/E4a/lora_best.pt]
+  status: queued
+
+E4a.po2:
+  title: AFTER candidate - LoRA E4a at exactly the E4.before config (only the weights differ)
+  kind: render_eval
+  parent: E4.before
+  changes: "UNet + LoRA (ckpt/E4a/lora_best.pt)"
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle_curated, --prompt-offset, "2", --lora-path, ckpt/E4a/lora_best.pt]
+  status: queued
+  note: "the reported AFTER is whichever of po0/po2 has SyncNet offset 0 (offset is a per-model calibration)"

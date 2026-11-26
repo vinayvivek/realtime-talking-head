@@ -1,0 +1,145 @@
+{
+  "exp_id": "E2c",
+  "time": "2026-11-26 19:14",
+  "stage": "E2",
+  "variant": "idle-split: idle (A|B concat) -> idle_curated (7.3-17.0 s)",
+  "dataset": "test_a,test_b",
+  "config_hash": "fe90e61c91",
+  "git": "901abac",
+  "notes": "",
+  "lse_d": 9.9773,
+  "lse_c": 2.8404,
+  "id_cos": 0.8478,
+  "psnr": 32.4464,
+  "ssim": 0.9502,
+  "lpips": 0.0681,
+  "lpips_mouth": 0.3709,
+  "fps": 34.1226,
+  "peak_vram_mb": 2506.0288,
+  "config": {
+    "stage": "E2",
+    "variant": "idle-split: idle (A|B concat) -> idle_curated (7.3-17.0 s)",
+    "gt": false,
+    "decoder": "taesd",
+    "taesd_path": null,
+    "unet_path": null,
+    "lora_path": null,
+    "batch": 16,
+    "prompt_offset": 0,
+    "blur_frac": 0.05,
+    "parsing_mode": "jaw",
+    "extra_margin": 10,
+    "idle_split": "idle_curated",
+    "skip_recon": false,
+    "from_registry": null
+  },
+  "metrics": {
+    "fps": 34.122570692169965,
+    "peak_vram_mb": 2506.02880859375,
+    "timing_audio_features_ms_per_frame": 0.03044081333367406,
+    "timing_unet_ms_per_frame": 11.383331993332831,
+    "timing_decode_ms_per_frame": 4.914564453333393,
+    "timing_compose_ms_per_frame": 11.110232509335523,
+    "timing_encode_write_ms_per_frame": 1.6378580720023213,
+    "test_a_lse_d": 9.977293014526367,
+    "test_a_lse_c": 2.8403844833374023,
+    "test_a_offset": -2,
+    "test_a_win": [
+      {
+        "w": "w0",
+        "lse_d": 11.01608657836914,
+        "lse_c": 2.672475814819336,
+        "offset": -2
+      },
+      {
+        "w": "w1",
+        "lse_d": 9.592904090881348,
+        "lse_c": 2.630354881286621,
+        "offset": -2
+      },
+      {
+        "w": "w2",
+        "lse_d": 9.415314674377441,
+        "lse_c": 3.5494117736816406,
+        "offset": -1
+      }
+    ],
+    "test_b_lse_d": 10.128979682922363,
+    "test_b_lse_c": 3.670391082763672,
+    "test_b_offset": -2,
+    "test_b_win": [
+      {
+        "w": "w0",
+        "lse_d": 10.197240829467773,
+        "lse_c": 2.721994400024414,
+        "offset": -1
+      },
+      {
+        "w": "w1",
+        "lse_d": 9.153108596801758,
+        "lse_c": 3.7714366912841797,
+        "offset": -2
+      },
+      {
+        "w": "w2",
+        "lse_d": 9.932080268859863,
+        "lse_c": 3.512932777404785,
+        "offset": -2
+      },
+      {
+        "w": "w3",
+        "lse_d": 10.782452583312988,
+        "lse_c": 3.3056516647338867,
+        "offset": -2
+      },
+      {
+        "w": "w4",
+        "lse_d": 11.127554893493652,
+        "lse_c": 3.213656425476074,
+        "offset": -2
+      },
+      {
+        "w": "w5",
+        "lse_d": 10.070477485656738,
+        "lse_c": 3.7624874114990234,
+        "offset": -2
+      },
+      {
+        "w": "w6",
+        "lse_d": 10.202467918395996,
+        "lse_c": 3.7209291458129883,
+        "offset": -2
+      }
+    ],
+    "test_a_lse_d_win_mean": 10.00810178120931,
+    "test_a_lse_d_win_std": 0.8774448778655889,
+    "test_a_lse_c_win_mean": 2.950747489929199,
+    "test_a_lse_c_win_std": 0.5188860537160683,
+    "test_b_lse_d_win_mean": 10.209340367998395,
+    "test_b_lse_d_win_std": 0.6302844295397118,
+    "test_b_lse_c_win_mean": 3.4298697880336215,
+    "test_b_lse_c_win_std": 0.3834456432672683,
+    "test_a_id_cos": 0.8477660020192465,
+    "test_a_id_cos_p05": 0.8029597163200378,
+    "test_a_id_cos_std": 0.033542040698409756,
+    "test_a_id_frames": 150,
+    "test_a_id_missed": 0,
+    "test_b_id_cos": 0.8349901137231779,
+    "test_b_id_cos_p05": 0.8040027618408203,
+    "test_b_id_cos_std": 0.023916209190269197,
+    "test_b_id_frames": 357,
+    "test_b_id_missed": 0,
+    "recon_psnr": 32.44643043764783,
+    "recon_ssim": 0.950227198587472,
+    "recon_lpips": 0.06808137519160906,
+    "recon_lpips_mouth": 0.37085226154327394,
+    "recon_recon_frames": 750,
+    "psnr": 32.44643043764783,
+    "ssim": 0.950227198587472,
+    "lpips": 0.06808137519160906,
+    "lpips_mouth": 0.37085226154327394,
+    "lse_d": 9.977293014526367,
+    "lse_c": 2.8403844833374023,
+    "id_cos": 0.8477660020192465
+  }
+}
