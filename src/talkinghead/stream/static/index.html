@@ -28,30 +28,52 @@
     <button id="stop" disabled>Stop</button>
     <span>chunk ms <input id="chunk" type="number" value="100" min="20" max="500" step="20"></span>
     <span>audio delay ms <input id="delay" type="number" value="350" min="0" max="2000" step="10"></span>
-    <span class="dot" id="speech"></span><span id="fps">– fps</span>
+    <span class="dot" id="speech" title="speech detected"></span><span id="fps">– fps</span> <span id="status" style="color:var(--mut)">connecting…</span>
   </div>
   <pre id="log">connect: idle loop plays until audio arrives. Audio is sent as 16 kHz int16 chunks (≤500 ms). Local playback is delayed by "audio delay" so lips and sound line up.</pre>
 </main>
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const logEl = document.getElementById('log'), fpsEl = document.getElementById('fps'), dot = document.getElementById('speech');
-let ws, ac, stopFn = null, frameTimes = [];
+let ws = null, ac, stopFn = null, frameTimes = [], lastIdx = -1;
+// test/diagnostic counters (read by scripts/browser_e2e.py; harmless in normal use)
+window.__th = {sockets: 0, drawn: 0, live: 0, idle: 0, speechOn: 0};
+const IDLE = 0xFFFFFFFF;
 const log = (s) => { logEl.textContent = s; };
+const statusEl = document.getElementById('status');
+const setStatus = (s) => { statusEl.textContent = s; };
 
+// ONE socket per session: the idle loop and the audio stream share it (server switches from idle to live
+// frames on the first audio chunk). connect() is idempotent so starting a stream never opens a second socket.
 function connect() {
+  if (ws && ws.readyState === WebSocket.OPEN) return Promise.resolve();
+  if (ws && ws.readyState === WebSocket.CONNECTING)
+    return new Promise((res) => ws.addEventListener('open', () => res(), {once: true}));
   return new Promise((res) => {
-    ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType = 'arraybuffer';
-    ws.onopen = () => res();
-    ws.onmessage = async (ev) => {
-      if (typeof ev.data === 'string') { const m = JSON.parse(ev.data); log(JSON.stringify(m, null, 2)); return; }
-      const dv = new DataView(ev.data); const flags = dv.getUint32(4, true);
+    const sock = new WebSocket(`ws://${location.host}/ws`); sock.binaryType = 'arraybuffer'; ws = sock; lastIdx = -1;
+    window.__th.sockets++;
+    sock.onopen = () => { setStatus('idle (waiting for audio)'); res(); };
+    sock.onmessage = async (ev) => {
+      if (sock !== ws) return;                               // never draw from a stale socket
+      if (typeof ev.data === 'string') {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'stats') setStatus('done');
+        log(JSON.stringify(m, null, 2)); return;
+      }
+      const dv = new DataView(ev.data); const idx = dv.getUint32(0, true), flags = dv.getUint32(4, true);
+      if (idx !== IDLE) { if (idx <= lastIdx) return; lastIdx = idx; }   // drop out-of-order frames
       dot.classList.toggle('on', flags === 1);
       const bmp = await createImageBitmap(new Blob([ev.data.slice(8)], {type: 'image/jpeg'}));
       ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      window.__th.drawn++; if (idx === IDLE) window.__th.idle++; else window.__th.live++; if (flags === 1) window.__th.speechOn++;
       const now = performance.now(); frameTimes.push(now); frameTimes = frameTimes.filter(t => now - t < 1000);
       fpsEl.textContent = `${frameTimes.length} fps`;
     };
-    ws.onclose = () => log('disconnected');
+    sock.onclose = () => {
+      if (sock !== ws) return;
+      ws = null; setBusy(false); dot.classList.remove('on');
+      setTimeout(connect, 300);                              // back to the idle loop for the next stream
+    };
   });
 }
 
@@ -68,7 +90,7 @@ async function streamFile(file) {
   const buf = await ac.decodeAudioData(await file.arrayBuffer());
   const pcm = await resample16k(buf);
   const chunkMs = +document.getElementById('chunk').value, n = 16 * chunkMs;
-  await connect();
+  await connect(); setStatus('streaming file');
   // local playback delayed so it lines up with frames that arrive after the pipeline latency
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
   src.start(ac.currentTime + (+document.getElementById('delay').value) / 1000);
@@ -85,7 +107,7 @@ async function streamMic() {
   // a 16 kHz AudioContext makes the browser resample the mic properly (anti-aliased), no manual decimation
   const mac = new AudioContext({sampleRate: 16000});
   const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}});
-  await connect();
+  await connect(); setStatus('streaming mic');
   const src = mac.createMediaStreamSource(stream), proc = mac.createScriptProcessor(1024, 1, 1);
   const mute = mac.createGain(); mute.gain.value = 0;  // keep the graph running without echoing the mic
   const chunkMs = +document.getElementById('chunk').value; let acc = [];
@@ -103,6 +125,7 @@ document.getElementById('mic').onclick = async () => { setBusy(true); await stre
 document.getElementById('stop').onclick = () => { stopFn && stopFn(); setBusy(false); };
 function setBusy(b) { document.getElementById('stop').disabled = !b; document.getElementById('mic').disabled = b; }
 connect();  // idle loop on page load
+if (new URLSearchParams(location.search).get('auto') === 'mic') setTimeout(() => document.getElementById('mic').click(), 1500);
 </script>
 </body>
 </html>

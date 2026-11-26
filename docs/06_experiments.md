@@ -272,3 +272,22 @@ Same pipeline for both (TAESD + curated idle loop). The only difference is the U
 | Lip sync of frames received over the socket | **LSE-C 4.61, LSE-D 8.33, offset 0** (in-process streaming: 4.55 / 8.36) |
 
 The transport (JPEG q85 over a localhost WebSocket) adds no measurable latency or sync loss. Microphone capture in the browser was tested manually (see README).
+
+### E3d follow-up — bug found in the manual browser test, fixed and re-verified in a real browser
+
+- **Reported by the manual test** (screen recording, 2026-11-26 22:05): the page showed **47–48 fps** and the speech dot never lit up.
+- **Root cause (client JS):** the page opened a WebSocket on load for the idle loop, and *Start mic* / *Stream file* opened a **second** one. The first socket never received audio, so it kept streaming idle frames at 25 fps. Both streams drew to one canvas, interleaving idle and live frames (lips appeared not to follow the voice) and driving the dot with conflicting flags.
+- **Why the scripted test missed it:** `ws_client_test.py` re-implemented the protocol correctly (one socket), instead of exercising the page's own JS.
+- **Fix:**
+  - `connect()` is idempotent; the stream reuses the idle socket.
+  - Messages from stale sockets are ignored; out-of-order frames are dropped.
+  - The page auto-reconnects to the idle loop after a stream ends and shows a status line.
+  - The server logs session open/close, stream start/end with stats, and warns when more than one session is active.
+- **New test `scripts/browser_e2e.py`:** headless Chrome running the real page, with a fake microphone playing the test_a audio, sampled over DevTools.
+
+| | Before fix | After fix |
+|---|---|---|
+| WebSockets open while streaming | 2 | **1** |
+| Drawn fps | 47–48 | **24.8** |
+| Drawn frames that are live during streaming | interleaved | **100%** |
+| Speech dot on (of live frames) | ~0 | **81%**; off exactly during the scripted pause |

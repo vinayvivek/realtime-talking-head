@@ -33,7 +33,7 @@ MAX_CHUNK_SAMPLES = SR // 2  # 500 ms contract
 FRAME_PERIOD = 1 / 25
 
 app = FastAPI()
-STATE: dict = {}
+STATE: dict = {"sessions": 0, "next_id": 0}
 
 
 def jpeg(frame: np.ndarray, q: int = 85) -> bytes:
@@ -50,6 +50,12 @@ async def index() -> HTMLResponse:
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket) -> None:
     await ws.accept()
+    STATE["next_id"] += 1
+    sid = STATE["next_id"]
+    STATE["sessions"] += 1
+    log.info(f"session {sid} opened (active sessions: {STATE['sessions']})")
+    if STATE["sessions"] > 1:
+        log.warning("more than one active session: frames from several sessions share one GPU")
     loop = asyncio.get_running_loop()
     out_q: asyncio.Queue = asyncio.Queue(maxsize=256)
     model, av = STATE["model"], STATE["avatar"]
@@ -88,6 +94,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 if not started.is_set():
                     started.set()
                     engine.start()
+                    log.info(f"session {sid}: audio stream started")
                 engine.push_audio(pcm.astype(np.float32) / 32768.0)
             elif msg.get("text"):
                 if json.loads(msg["text"]).get("type") == "end":
@@ -98,10 +105,16 @@ async def ws_endpoint(ws: WebSocket) -> None:
         await asyncio.to_thread(engine.join)
         await out_q.put(None)
         await send_task
-        await ws.send_text(json.dumps({"type": "stats", **engine.summary()}))
+        summ = engine.summary()
+        await ws.send_text(json.dumps({"type": "stats", **summ}))
+        log.info(f"session {sid}: stream done " + json.dumps({k: round(v, 1) if isinstance(v, float) else v
+                                                              for k, v in summ.items() if k in (
+            "frames", "generated", "idle", "ttff_ms", "sustained_fps", "frame_latency_ms_p95")}))
     except WebSocketDisconnect:
         engine.end()
     finally:
+        STATE["sessions"] -= 1
+        log.info(f"session {sid} closed (active sessions: {STATE['sessions']})")
         started.set()
         idle_task.cancel()
         send_task.cancel()
