@@ -23,9 +23,10 @@ log = get_logger("metrics")
 EVAL_PY = ROOT / ".venv-eval" / "bin" / "python"
 
 
-def lse(videos: list[str | Path]) -> list[dict]:
+def lse(videos: list[str | Path], timeout_per_video_s: float = 180.0) -> list[dict]:
+    """Healthy runs take ~20 s per 30 s clip; the timeout turns a GPU hang into a fast, visible failure."""
     p = subprocess.run([str(EVAL_PY), str(ROOT / "scripts" / "syncnet_score.py"), *map(str, videos)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, timeout=timeout_per_video_s * max(1, len(videos)))
     if p.returncode != 0:
         raise RuntimeError(p.stderr[-2000:])
     res = [json.loads(line) for line in p.stdout.splitlines() if line.startswith("{")]

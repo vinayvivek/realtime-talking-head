@@ -189,3 +189,12 @@ E4a.po2:
   result: "LSE-C 4.94 / LSE-D 8.40 but offset +2 on both test clips (overshoot); ID 0.929; LPIPS-mouth 0.300"
   decision: "REJECT - the +2 delay was a calibration for the pretrained model; on the LoRA model it introduces an 80 ms lag"
   note: "the reported AFTER is whichever of po0/po2 has SyncNet offset 0 (offset is a per-model calibration)"
+
+E2e:
+  title: Idle-state mode - generate through silence vs show raw idle frames
+  kind: stream_bench
+  parent: E3c best config
+  changes: "silence handling: skip inference + raw idle frame (current) -> keep generating with silent audio"
+  hypothesis: "removes the sharp(real)/soft(generated) texture switch at speech onsets/offsets seen in docs/figures/idle_transition_smoke.jpg; costs GPU in silence; risk: mouth jitter during silence"
+  metric: "boundary texture jump (mouth-crop Laplacian-variance ratio across +-3 frames of each VAD transition), mouth openness during silence, LSE"
+  status: planned

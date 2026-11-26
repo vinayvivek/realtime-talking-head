@@ -68,6 +68,15 @@ def run_stream(model, av, wav: np.ndarray, scfg: StreamConfig, chunk_ms: int, un
     th.join()
     eng.join()
     summ = eng.summary()
+    # speech-to-frame latency: frame i shows audio spoken during [t0 + i*40ms, t0 + (i+1)*40ms) in real-time
+    # pacing; latency = emit time - end of that interval (buffering + lookahead + queueing + compute)
+    if not unthrottled:
+        em = np.array(eng.stats.emit_times)
+        spoken_end = t0 + (np.arange(len(em)) + 1) * 0.04
+        s2f = (em - spoken_end) * 1000
+        summ.update({"speech_to_frame_ms_p50": float(np.percentile(s2f, 50)),
+                     "speech_to_frame_ms_p95": float(np.percentile(s2f, 95)),
+                     "speech_to_frame_ms_max": float(s2f.max())})
     summ.update({"chunk_ms": chunk_ms, "unthrottled": unthrottled, "audio_s": len(wav) / SR,
                  "wall_s": time.perf_counter() - t0, "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20})
     if out is not None:

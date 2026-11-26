@@ -1,0 +1,122 @@
+{
+  "note": "timing medians over 3 real-time runs recovered from runs/e3c_sweep.log; LSE scoring hung (GPU Xid 31/154) and is pending a re-score",
+  "results": [
+    {
+      "chunk_ms": 100,
+      "lookahead_ms": 120,
+      "ttff_ms_median": 183.0,
+      "sustained_fps_median": 25.2,
+      "frame_latency_ms_p50_median": 67.9,
+      "frame_latency_ms_p95_median": 81.8,
+      "gpu_ms_per_generated_frame_p50_median": 29.5,
+      "peak_vram_mb_median": 1972.2,
+      "speech_to_frame_ms_p50_median": 208.1,
+      "speech_to_frame_ms_p95_median": 278.9,
+      "video": "outputs/stream/E3c_c100_l120.mp4"
+    },
+    {
+      "chunk_ms": 100,
+      "lookahead_ms": 200,
+      "ttff_ms_median": 282.5,
+      "sustained_fps_median": 25.3,
+      "frame_latency_ms_p50_median": 66.7,
+      "frame_latency_ms_p95_median": 81.5,
+      "gpu_ms_per_generated_frame_p50_median": 29.5,
+      "peak_vram_mb_median": 1972.2,
+      "speech_to_frame_ms_p50_median": 287.0,
+      "speech_to_frame_ms_p95_median": 359.2,
+      "video": "outputs/stream/E3c_c100_l200.mp4"
+    },
+    {
+      "chunk_ms": 100,
+      "lookahead_ms": 320,
+      "ttff_ms_median": 382.9,
+      "sustained_fps_median": 25.4,
+      "frame_latency_ms_p50_median": 67.4,
+      "frame_latency_ms_p95_median": 81.3,
+      "gpu_ms_per_generated_frame_p50_median": 29.5,
+      "peak_vram_mb_median": 1972.2,
+      "speech_to_frame_ms_p50_median": 407.6,
+      "speech_to_frame_ms_p95_median": 479.2,
+      "video": "outputs/stream/E3c_c100_l320.mp4"
+    },
+    {
+      "chunk_ms": 200,
+      "lookahead_ms": 120,
+      "ttff_ms_median": 80.6,
+      "sustained_fps_median": 25.2,
+      "frame_latency_ms_p50_median": 111.5,
+      "frame_latency_ms_p95_median": 116.3,
+      "gpu_ms_per_generated_frame_p50_median": 21.4,
+      "peak_vram_mb_median": 2052.3,
+      "speech_to_frame_ms_p50_median": 281.7,
+      "speech_to_frame_ms_p95_median": 391.1,
+      "video": "outputs/stream/E3c_c200_l120.mp4"
+    },
+    {
+      "chunk_ms": 200,
+      "lookahead_ms": 200,
+      "ttff_ms_median": 318.1,
+      "sustained_fps_median": 25.4,
+      "frame_latency_ms_p50_median": 110.7,
+      "frame_latency_ms_p95_median": 117.4,
+      "gpu_ms_per_generated_frame_p50_median": 21.5,
+      "peak_vram_mb_median": 2052.3,
+      "speech_to_frame_ms_p50_median": 363.1,
+      "speech_to_frame_ms_p95_median": 471.1,
+      "video": "outputs/stream/E3c_c200_l200.mp4"
+    },
+    {
+      "chunk_ms": 200,
+      "lookahead_ms": 320,
+      "ttff_ms_median": 280.8,
+      "sustained_fps_median": 25.4,
+      "frame_latency_ms_p50_median": 110.6,
+      "frame_latency_ms_p95_median": 116.5,
+      "gpu_ms_per_generated_frame_p50_median": 21.4,
+      "peak_vram_mb_median": 2052.3,
+      "speech_to_frame_ms_p50_median": 481.8,
+      "speech_to_frame_ms_p95_median": 590.9,
+      "video": "outputs/stream/E3c_c200_l320.mp4"
+    },
+    {
+      "chunk_ms": 500,
+      "lookahead_ms": 120,
+      "ttff_ms_median": 169.6,
+      "sustained_fps_median": 25.5,
+      "frame_latency_ms_p50_median": 165.4,
+      "frame_latency_ms_p95_median": 285.9,
+      "gpu_ms_per_generated_frame_p50_median": 21.3,
+      "peak_vram_mb_median": 2172.5,
+      "speech_to_frame_ms_p50_median": 524.7,
+      "speech_to_frame_ms_p95_median": 741.4,
+      "video": "outputs/stream/E3c_c500_l120.mp4"
+    },
+    {
+      "chunk_ms": 500,
+      "lookahead_ms": 200,
+      "ttff_ms_median": 153.9,
+      "sustained_fps_median": 25.5,
+      "frame_latency_ms_p50_median": 166.1,
+      "frame_latency_ms_p95_median": 287.5,
+      "gpu_ms_per_generated_frame_p50_median": 21.3,
+      "peak_vram_mb_median": 2172.5,
+      "speech_to_frame_ms_p50_median": 605.5,
+      "speech_to_frame_ms_p95_median": 820.8,
+      "video": "outputs/stream/E3c_c500_l200.mp4"
+    },
+    {
+      "chunk_ms": 500,
+      "lookahead_ms": 320,
+      "ttff_ms_median": 104.4,
+      "sustained_fps_median": 25.3,
+      "frame_latency_ms_p50_median": 165.4,
+      "frame_latency_ms_p95_median": 286.5,
+      "gpu_ms_per_generated_frame_p50_median": 21.5,
+      "peak_vram_mb_median": 2172.5,
+      "speech_to_frame_ms_p50_median": 724.7,
+      "speech_to_frame_ms_p95_median": 941.3,
+      "video": "outputs/stream/E3c_c500_l320.mp4"
+    }
+  ]
+}

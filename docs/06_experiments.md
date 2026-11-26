@@ -192,3 +192,14 @@ Same pipeline for both (TAESD + curated idle loop). The only difference is the U
 - **Remaining artefacts (both):** the mouth region is softer than real footage (256 px generation + TAESD decode), and teeth are less defined.
 
 **Scope caveat:** this is a person-specific model (same speaker, session and lighting), which is the intended use and matches Tavus's per-face training. It does not measure cross-identity generalisation.
+
+## Incident 2 — GPU fault during E3c scoring (2026-11-26 ~20:17–21:31)
+
+- **What happened:** the SyncNet scoring subprocess (spawned by the sweep process, which still held a CUDA context) hung on the first clip: one CPU thread at 100% for 52 CPU-minutes, GPU idle. Killing it at 21:31:45 coincided with `NVRM: Xid 31` (MMU fault, engine CE2_PBDMA0, FAULT_PDE read), the **same signature** as incident 1, followed by `Xid 154: Node Reboot Required`.
+- **Impact:** none on data. All 27 timing runs had completed; their medians were recovered from the log into `experiments/runs/E3c.json`, and the 9 streamed videos are on disk. LSE scoring is pending a reboot.
+- **Pattern across both incidents:** both are copy-engine (host↔device DMA) MMU faults on this hybrid-graphics laptop with driver 565.77. Persistence mode did not prevent the second. Both occurred late in long processes that had created and freed several large GPU workloads; the second also had two processes holding CUDA contexts. The root cause is not verified.
+- **Mitigations:**
+  1. The sweep now saves timing before scoring.
+  2. The SyncNet scorer runs with a per-call timeout.
+  3. Scoring runs in its own process **after** the render process exits, so only one CUDA context is alive at a time.
+  4. If it recurs, upgrade the NVIDIA driver (565 → 570+).
