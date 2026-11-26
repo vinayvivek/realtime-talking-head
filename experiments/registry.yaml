@@ -1,0 +1,151 @@
+# Experiment registry: the single source of truth for WHAT each experiment is.
+# Results live in experiments/log.csv (flat) and experiments/runs/<id>.json (full config + metrics).
+#
+# Rules
+#   * One variable changes per experiment vs its `parent` ("best-so-far carries forward").
+#   * `args` are passed verbatim to scripts/run_experiment.py (or the trainer for kind: train).
+#   * Never edit a `done` entry. To change something, add a new id (e.g. E2a.v2).
+#   * status: done | queued | planned | blocked | dropped
+#   * dataset: version from data/manifest.json
+#
+# Run:  .venv/bin/python scripts/run_experiment.py --from-registry E2a
+
+E0:
+  title: Data and environment validation
+  kind: analysis
+  dataset: D2
+  status: done
+  result: "100% face detection (5,818 frames); 25 fps CFR canvas 720x720; decoder is the bottleneck (SD-VAE 48 ms/frame vs UNet 12)"
+  doc: docs/05_E0_data_inspection.md, docs/06_experiments.md#e0
+
+E0.5:
+  title: Metric sanity (GT, +400 ms shift, mismatched audio) and A/V-offset discovery
+  kind: analysis
+  dataset: D1 -> D2
+  status: done
+  result: "LSE validated (mismatched audio -> LSE-C 0.36). Found fixed -3 frame (120 ms) phone latency on 12/12 windows -> D2 corrects it, offset 0 verified"
+  decision: "all later runs use D2"
+
+GT:
+  title: Ground-truth reference row (real video + audio)
+  kind: render_eval
+  parent: null
+  dataset: D2
+  args: [--gt]
+  status: done
+  result: "test_a LSE-D 7.91 / LSE-C 5.02 / ID 0.954; test_b 8.15 / 6.01 / 0.952"
+
+E1:
+  title: Baseline - pretrained MuseTalk 1.5, upstream configuration
+  kind: render_eval
+  parent: null
+  changes: "-"
+  dataset: D2
+  args: [--decoder, sd-vae, --idle-split, idle]
+  status: done
+  result: "test_a LSE-D 10.18 / LSE-C 2.70 / offset -2 / ID 0.847; recon PSNR 32.6, LPIPS-mouth 0.367; 13.7 fps"
+  decision: "generator costs ~0.085 ID (control: raw idle frames 0.931); decoder-bound speed"
+
+E3b:
+  title: Fast decoder - TAESD instead of SD-VAE
+  kind: render_eval
+  parent: E1
+  changes: "decoder: sd-vae -> taesd"
+  hypothesis: "~2-3x faster end-to-end, small quality cost (decoder round-trip PSNR -2.5 dB); sync unchanged"
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle]
+  status: done
+  note: "first attempt aborted by GPU Xid 31/154 (driver fault, reboot required); renders discarded; rerun 2026-11-26 18:1x"
+  result: "13.7 -> 33.8 fps offline (decode 47.2 -> 4.9 ms/frame). Paired windows vs E1: LSE-C +0.05+-0.14 (a), +0.07+-0.13 (b) = noise; LSE-D -0.15+-0.08 on test_b (7/7 windows better); ID 0.845 vs 0.847; LPIPS-mouth +0.004"
+  decision: "ACCEPT - TAESD is the pipeline decoder (no measurable task-metric cost, 2.5x speed)"
+
+E2a:
+  title: A/V compensation - delay mouth by 2 frames
+  kind: render_eval
+  parent: E3b
+  changes: "prompt_offset: 0 -> 2"
+  hypothesis: "SyncNet offset -2 -> 0; LSE (best-shift metric) ~unchanged; perceived sync better"
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle, --prompt-offset, "2"]
+  status: planned
+
+E2c:
+  title: Curated contiguous idle loop
+  kind: render_eval
+  parent: E3b
+  changes: "idle-split: idle (A|B concat) -> idle_curated (7.3-17.0 s)"
+  hypothesis: "removes 12.8 px loop jump and upward-gaze frames; ID up slightly, sync unchanged"
+  dataset: D2
+  args: [--decoder, taesd, --idle-split, idle_curated]
+  status: planned
+
+E2b:
+  title: Blend feathering (upstream realtime value)
+  kind: render_eval
+  parent: best of E2a/E2c
+  changes: "blur_frac: 0.05 -> 0.10"
+  hypothesis: "softer seam; small LPIPS change; qualitative seam check"
+  dataset: D2
+  status: planned
+
+E2d:
+  title: Audio loudness normalisation
+  kind: render_eval
+  parent: best E2
+  changes: "audio: raw -> -23 LUFS"
+  hypothesis: "no effect expected (Whisper log-mel is max-normalised; recordings already at consistent level, peaks -3 dB)"
+  dataset: D2
+  status: planned
+  note: "low priority; run only if time allows, otherwise reported as not run with this rationale"
+
+E4a:
+  title: Person-specific LoRA (rank 16), L1 + VGG + SyncNet, TAESD loss decoder
+  kind: train
+  parent: E3b (+ accepted E2 changes for evaluation)
+  changes: "UNet: pretrained -> pretrained + LoRA(r16) on q/k/v/out"
+  hypothesis: "ID up (texture of lips/beard), LPIPS-mouth down, LSE not worse"
+  dataset: D2 / cache identity_v1 (train 1990 frames = 79.6 s, val 307 frames)
+  args: [--config, configs/train_lora.yaml]
+  status: running
+  started: "2026-11-26 18:20"
+  eval_after: "render_eval with --lora-path ckpt/E4a/lora_best.pt, same args as its parent"
+
+E4b:
+  title: LoRA ablation (chosen from E4a curves - e.g. no sync loss, or rank 8/32)
+  kind: train
+  parent: E4a
+  status: planned
+
+E4d:
+  title: Identity-specific TAESD decoder distillation (teacher SD-VAE)
+  kind: train
+  parent: best E4
+  changes: "decoder: taesd -> taesd fine-tuned on identity crops"
+  hypothesis: "recovers part of the 2.5 dB decoder gap at zero speed cost"
+  status: planned
+
+E3a:
+  title: Model comparison - Wav2Lip (96 px) on the same splits
+  kind: render_eval
+  parent: null
+  status: planned
+  note: "external reference point; non-commercial weights, evaluation only"
+
+E3c:
+  title: Streaming - chunk size x lookahead sweep
+  kind: stream_bench
+  parent: best E4 config
+  changes: "chunk_ms in {100,200,500}; lookahead_ms in {120,200,320}"
+  hypothesis: "TTFF ~ chunk + lookahead + compute; LSE of streamed output approaches offline as lookahead grows"
+  status: planned
+
+E5:
+  title: Robustness (noise 20/10 dB SNR, 8 kHz telephone band, inserted silences, +-15% tempo)
+  kind: render_eval
+  parent: E6 candidate
+  status: planned
+
+E6:
+  title: Final configuration, full comparison table, before/after video
+  kind: render_eval
+  status: planned
