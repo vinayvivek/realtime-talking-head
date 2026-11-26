@@ -1,0 +1,37 @@
+[project]
+name = "talkinghead"
+version = "0.1.0"
+description = "Real-time lip-synced talking head from one identity video + streaming speech (Track B)"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+  "torch==2.4.1", "torchvision==0.19.1", "torchaudio==2.4.1",
+  "diffusers==0.30.2", "transformers==4.39.2", "accelerate==0.28.0",
+  "huggingface_hub==0.30.2", "peft==0.12.0", "bitsandbytes==0.44.1",
+  "numpy==1.26.4", "opencv-python==4.9.0.80", "soundfile==0.12.1", "librosa==0.11.0",
+  "einops==0.8.1", "omegaconf==2.3.0", "face-alignment==1.4.1", "imageio[ffmpeg]==2.35.1",
+  "lpips==0.1.4", "scikit-image==0.24.0", "pyyaml==6.0.2", "tqdm",
+  "fastapi==0.115.0", "uvicorn[standard]==0.30.6", "webrtcvad-wheels==2.0.14",
+  "insightface==0.7.3", "onnxruntime-gpu==1.19.2", "pyloudnorm==0.1.1",
+  "gdown==5.2.0", "pytest==8.3.3", "setuptools==75.1.0",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu121" }
+torchvision = { index = "pytorch-cu121" }
+torchaudio = { index = "pytorch-cu121" }
+
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+markers = ["gpu: needs a CUDA GPU and model weights"]
+pythonpath = ["src"]
