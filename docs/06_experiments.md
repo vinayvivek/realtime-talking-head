@@ -115,3 +115,31 @@ Two bugs were found and fixed along the way:
 - **What happened:** the kernel log shows `NVRM: Xid 31` (MMU fault on copy engine CE2_PBDMA0, FAULT_PDE read) for the E3b process, then `Xid 154: GPU recovery action ... Node Reboot Required`. CUDA initialisation fails for every process until reboot. The run died in the recon-avatar stage; E3b renders were discarded and will be rerun. No code or data was lost.
 - **Likely contributing factor (unverified):** persistence mode was disabled on this hybrid-graphics laptop, so the dGPU can power-manage between bursts.
 - **Mitigation:** after reboot, enable persistence mode (`sudo nvidia-smi -pm 1`) and run one GPU job at a time. If the fault recurs, it will be logged here with timing.
+
+## E3b — TAESD decoder (accepted)
+
+| | E1 (SD-VAE) | E3b (TAESD) | Paired Δ over 10 s windows |
+|---|---|---|---|
+| Offline FPS | 13.7 | **33.8** | — |
+| Decode ms/frame | 47.2 | 4.9 | — |
+| LSE-C test_a / test_b | 2.70 / 3.61 | 2.75 / 3.63 | +0.05 ± 0.14 / +0.07 ± 0.13 (within noise) |
+| LSE-D test_b | 10.22 | 10.08 | −0.15 ± 0.08 (7/7 windows better) |
+| ArcFace test_a | 0.847 | 0.845 | — |
+| LPIPS mouth (recon) | 0.367 | 0.371 | +0.004 |
+
+**Decision:** the 2.5 dB decoder round-trip loss is invisible in every task metric, while speed improves 2.5×. TAESD is the pipeline decoder.
+
+## E4a — Person-specific LoRA: training
+
+![E4a training curves](figures/E4a_training.png)
+
+| Item | Value |
+|---|---|
+| Trainable | LoRA rank 16 (α 16) on UNet attention q/k/v/out: **2.99 M params** (UNet ≈ 850 M frozen) |
+| Data | identity train block **1,990 frames = 79.6 s** (dataset D2); val block 307 frames = 12.3 s (held out) |
+| Losses | L1 + 0.01·VGG19 pyramid + 0.05·SyncNet(LatentSync, 16 frames), decoded with TAESD |
+| Schedule | 1,500 steps × (4 accum × 4 frames) = 24 k frame-samples (≈ 12 epochs); AdamW-8bit, lr 1e-4, β1 0.5, 50-step warm-up, cosine |
+| Cost | **0.61 GPU-hours** on RTX 4050 Laptop; peak **3.6 GB**; 1.43 s/step |
+| Val lower-face L1 | 0.106 → **0.0546 (−48%)**, monotone, plateau after step ~750 |
+| Val SyncNet cosine | 0.456 → **0.813**. Caveat: same network as the training sync loss, so optimistic by construction; the independent test is SyncNet v2 LSE on test_a/test_b |
+| Selected checkpoint | step 1500 (best val composite; no late-stage degradation, so no early-stopping benefit) |

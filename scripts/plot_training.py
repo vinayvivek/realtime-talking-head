@@ -96,8 +96,10 @@ def main() -> None:
             k = int(np.where(hs == best_step)[0][0])
             ax.plot([hs[k]], [y[k]], marker="o", markersize=9, color=ORANGE, zorder=5,
                     markeredgecolor="white", markeredgewidth=2)
+            near_end = k >= len(hs) - 2
             ax.annotate(f"selected ckpt\nstep {hs[k]}: {y[k]:.4f}", (hs[k], y[k]), textcoords="offset points",
-                        xytext=(8, -22 if better == "lower" else 8), fontsize=8, color=TEXT)
+                        xytext=(-10 if near_end else 8, 14 if better == "lower" else -30),
+                        ha="right" if near_end else "left", fontsize=8, color=TEXT)
         style(ax, f"{title} — {better} is better")
 
     sub = (f"{args.run}: LoRA r{cfg['lora_rank']}, lr {cfg['lr']}, {cfg['max_steps']} steps × "

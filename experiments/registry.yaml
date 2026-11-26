@@ -106,8 +106,12 @@ E4a:
   hypothesis: "ID up (texture of lips/beard), LPIPS-mouth down, LSE not worse"
   dataset: D2 / cache identity_v1 (train 1990 frames = 79.6 s, val 307 frames)
   args: [--config, configs/train_lora.yaml]
-  status: running
+  status: trained
   started: "2026-11-26 18:20"
+  training: "1500 steps x 16 frames (24k frame-samples, ~12 epochs of 1990 frames); 0.61 GPU-h; peak 3.6 GB; 2.99 M trainable params"
+  result_val: "held-out val (identity 97.0-109.3 s): lower-face L1 0.106 -> 0.0546 (-48%); SyncNet cos 0.456 -> 0.813 (same net as the sync loss -> optimistic); monotone, plateau from step 750, no overfitting signal; best = step 1500"
+  figure: docs/figures/E4a_training.png
+  pending: "test-set before/after (LSE on SyncNet v2 = independent network, ArcFace, LPIPS) at the accepted E2 config"
   eval_after: "render_eval with --lora-path ckpt/E4a/lora_best.pt, same args as its parent"
 
 E4b:
