@@ -3,6 +3,7 @@ PY      := .venv/bin/python
 ENV     := PYTHONPATH=src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 LORA    ?= ckpt/E4a/lora_best.pt
 DECODER ?= taesd
+IDLE_MODE ?= real
 
 .PHONY: setup weights data cache train eval stream serve test run
 
@@ -34,7 +35,7 @@ stream:           ## streaming benchmark (TTFF / sustained FPS / latency) on the
 	$(ENV) $(PY) -m talkinghead.stream.bench --decoder $(DECODER) --lora $(LORA) --chunk-ms 100 --lookahead-ms 120 --repeats 5 --out outputs/stream/test_a.mp4
 
 serve:            ## WebSocket demo at http://127.0.0.1:8000
-	$(ENV) $(PY) -m talkinghead.stream.server --decoder $(DECODER) --lora $(LORA)
+	$(ENV) $(PY) -m talkinghead.stream.server --decoder $(DECODER) --lora $(LORA) --idle-mode $(IDLE_MODE)
 
 test:
 	$(ENV) .venv/bin/pytest -q tests

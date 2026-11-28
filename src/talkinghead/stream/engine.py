@@ -43,7 +43,7 @@ class StreamConfig:
     vad_preroll: int = 2           # frames of speech state before detected onset
     vad_hangover: int = 6          # frames kept as speech after last voiced frame (240 ms)
     ramp_frames: int = 3           # crossfade length between idle and generated mouth
-    idle_mode: str = "generate"    # (E2e-selected) silence: "real" = untouched idle frame (no inference) | "generate" = keep
+    idle_mode: str = "real"        # (E2e, user A/B) silence: "real" = untouched idle frame (no inference) | "generate" = keep
                                    # generating from the (silent) audio so mouth texture never switches (E2e)
     prompt_offset: int = 0         # same meaning as offline render (E2a)
     vad_energy_floor: float = 1e-4 # below this mean power a frame is silence regardless of VAD

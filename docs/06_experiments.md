@@ -322,3 +322,26 @@ The transport (JPEG q85 over a localhost WebSocket) adds no measurable latency o
 - Final streaming numbers: speech→frame **240 ms p50 / 279 ms p95**, TTFF 182 ms, 25.1 fps, LSE-C 4.68.
 - Before any audio arrives, the server still streams the real idle loop at zero GPU cost (one switch per session, at stream start).
 - The remaining softness is a decoder-resolution property that E4d (identity-distilled TAESD) targets.
+
+### E2e follow-up (2026-11-28): room-tone re-test and revised default
+
+**Trigger:** in a manual live test the user preferred the previous behaviour (real footage in pauses). Hypothesis: a real mic never delivers digital silence, so room noise fed to the generator might make the silent mouth twitch, which the zero-silence E2e test could not show.
+
+**Test:** the same streaming setup, with the silences filled with **real room tone** (identity take 2.0–7.0 s, mouth closed). New metric: **silence jitter** = mean frame-to-frame change in landmark mouth openness on consecutive silence frames.
+
+| Mode | Silence audio | Texture jump | Silence openness med / p90 | Silence jitter | LSE-C | Speech→frame p50 |
+|---|---|---|---|---|---|---|
+| real footage | zeros | 5.74× | 0.015 / 0.022 | 0.0060 | 4.64 | 206 ms |
+| generate | zeros | 1.65× | 0.022 / 0.040 | 0.0050 | 4.68 | 240 ms |
+| real footage | room tone | 5.86× | 0.015 / 0.022 | 0.0059 | 4.68 | 205 ms |
+| generate | room tone | 1.66× | 0.022 / 0.028 | **0.0036** | 4.72 | 241 ms |
+
+**Result:** the hypothesis is **refuted**. Room noise does not make the generated mouth move; it is steadier than real footage, which carries natural micro-motion and landmark noise.
+
+**What does differ, and is not captured by these metrics:**
+- **Realism in pauses:** real mode shows the sharp real mouth in ~25% of frames, while generate mode is uniformly softer.
+- **Latency:** generate mode adds 34 ms.
+
+**Revised decision:** the user, watching the live result, preferred real footage in pauses. Both modes are valid, measured trade-offs (consistency versus realism and sharpness), and this is a perceptual call, so the default returns to `idle_mode="real"`. Final streaming numbers revert to E3c: **speech→frame 206–208 ms p50 / 278 ms p95**, LSE-C 4.55–4.68. `--idle-mode generate` (`make serve IDLE_MODE=generate`) stays available. A mouth texture closer to the real footage (E4d, sharper decoder) would remove the trade-off.
+
+**Lesson recorded:** the texture-jump metric measured one perceptual property, not overall preference. A short live A/B with the end user overruled a metric-driven default; that is the correct outcome when the metric covers only part of what "natural" means.

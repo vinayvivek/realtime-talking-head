@@ -1,0 +1,35 @@
+{
+  "exp_id": "E2e.0r",
+  "time": "2026-11-28 18:39",
+  "stage": "E2e",
+  "variant": "{\"idle_mode\": \"real\", \"ramp_frames\": 3}",
+  "dataset": "test_a(stream)+silence",
+  "config_hash": "fc2da932c1",
+  "git": "af97f50",
+  "notes": "",
+  "lse_d": 8.2358,
+  "lse_c": 4.6818,
+  "fps": 25.1174,
+  "config": {
+    "idle_mode": "real",
+    "ramp_frames": 3
+  },
+  "metrics": {
+    "boundaries": 20,
+    "texture_jump_mean": 5.856874680851654,
+    "texture_jump_max": 10.981992567890888,
+    "silence_open_median": 0.014811158631450388,
+    "silence_open_p90": 0.02229928735920036,
+    "idle_bank_open_median": 0.014545454643666744,
+    "silence_mouth_jitter": 0.005884597983596145,
+    "gen_frac": 0.7397590361445783,
+    "silence_frames_measured": 168,
+    "gpu_ms_per_generated_frame": 29.37628450001739,
+    "speech_to_frame_ms_p50": 205.14144149990443,
+    "sustained_fps": 25.117413999065654,
+    "lse_c": 4.681802749633789,
+    "lse_d": 8.23579216003418,
+    "offset": 0,
+    "fps": 25.117413999065654
+  }
+}

@@ -23,3 +23,7 @@ E2e.0,2026-11-26 22:40,E2e,"{""idle_mode"": ""real"", ""ramp_frames"": 3}",test_
 E2e.1,2026-11-26 22:40,E2e,"{""idle_mode"": ""generate"", ""ramp_frames"": 3}",test_a(stream)+silence,dea64920e1,294865b,8.2152,4.6786,,,,,,25.0694,,,,
 E2e.2,2026-11-26 22:40,E2e,"{""idle_mode"": ""real"", ""ramp_frames"": 8}",test_a(stream)+silence,9e583609f0,294865b,8.3311,4.5454,,,,,,25.1178,,,,
 E2e.3,2026-11-26 22:40,E2e,"{""idle_mode"": ""real"", ""ramp_frames"": 8, ""vad_hangover"": 25}",test_a(stream)+silence,149515917f,294865b,8.3309,4.5697,,,,,,25.1209,,,,
+E2e.0,2026-11-28 18:39,E2e,"{""idle_mode"": ""real"", ""ramp_frames"": 3}",test_a(stream)+silence,fc2da932c1,af97f50,8.2822,4.6443,,,,,,25.1162,,,,
+E2e.1,2026-11-28 18:39,E2e,"{""idle_mode"": ""generate"", ""ramp_frames"": 3}",test_a(stream)+silence,dea64920e1,af97f50,8.2152,4.6786,,,,,,25.0694,,,,
+E2e.0r,2026-11-28 18:39,E2e,"{""idle_mode"": ""real"", ""ramp_frames"": 3}",test_a(stream)+silence,fc2da932c1,af97f50,8.2358,4.6818,,,,,,25.1174,,,,
+E2e.1r,2026-11-28 18:39,E2e,"{""idle_mode"": ""generate"", ""ramp_frames"": 3}",test_a(stream)+silence,dea64920e1,af97f50,8.1962,4.716,,,,,,25.0894,,,,

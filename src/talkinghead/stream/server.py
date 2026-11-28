@@ -141,14 +141,18 @@ def main() -> None:
     ap.add_argument("--lookahead-ms", type=int, default=120)
     ap.add_argument("--max-batch", type=int, default=8)
     ap.add_argument("--prompt-offset", type=int, default=0)
+    ap.add_argument("--idle-mode", choices=["real", "generate"], default="real",
+                    help="silence inside a stream: real idle footage (sharp, small texture pop at switches) or "
+                         "generated (no pop, uniformly softer, +34 ms) - see docs E2e")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     model, av = build(args.decoder, args.lora, args.idle_split)
     warmup(model, av, args.max_batch)
     STATE.update(model=model, avatar=av, stream_cfg={"lookahead_ms": args.lookahead_ms, "max_batch": args.max_batch,
-                                                     "prompt_offset": args.prompt_offset})
-    log.info(f"ready on http://{args.host}:{args.port}")
+                                                     "prompt_offset": args.prompt_offset,
+                                                     "idle_mode": args.idle_mode})
+    log.info(f"ready on http://{args.host}:{args.port}  (idle_mode={args.idle_mode})")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 
