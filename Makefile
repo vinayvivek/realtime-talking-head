@@ -7,8 +7,12 @@ IDLE_MODE ?= real
 
 .PHONY: setup weights data cache train eval stream serve test run preflight
 
-preflight:        ## refuse to start a GPU job if another process holds the GPU
-	@$(PY) scripts/gpu_preflight.py
+NEED_GB ?= 3.2
+preflight:        ## refuse to start a GPU job if the GPU lacks free memory for it (sharing with OBS etc. is fine)
+	@$(PY) scripts/gpu_preflight.py --need-gb $(NEED_GB)
+
+# training peaks at 3.6 GB + CUDA context
+train: NEED_GB = 4.2
 
 setup:            ## python env (uv) + isolated SyncNet eval env
 	uv sync

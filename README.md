@@ -64,7 +64,7 @@ It renders the **30 s lip-synced clip** (720×720, fine-tuned model, curated idl
 - `make stream`: streaming benchmark only
 - `make test`: unit tests
 
-All GPU targets refuse to start if another process holds the GPU.
+GPU targets check free GPU memory first and refuse to start if the job would not fit (e.g. `make run` while `make serve` is running on a 6 GB GPU). Sharing the GPU with a screen recorder or browser is fine, though it can lower measured speed.
 
 ## Repository map
 
