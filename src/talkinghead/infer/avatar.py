@@ -28,10 +28,22 @@ def _face_parser(cheek: int = 90):
     sys.path.insert(0, str(MUSETALK_DIR))
     from musetalk.utils.face_parsing import FaceParsing  # noqa: E402
 
+    from musetalk.utils.face_parsing.model import BiSeNet  # noqa: E402
+
     class _FP(FaceParsing):
         def model_init(self, resnet_path=str(MODELS / "face-parse-bisent" / "resnet18-5c106cde.pth"),
                        model_pth=str(MODELS / "face-parse-bisent" / "79999_iter.pth")):
-            return super().model_init(resnet_path, model_pth)
+            import warnings
+
+            # Upstream's ResNet-18 constructor calls torch.load() without weights_only (third-party code, not
+            # modified). Those ImageNet weights are overwritten by the BiSeNet checkpoint below, so only that
+            # specific FutureWarning is silenced, and only around this constructor.
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", category=FutureWarning, message=r".*weights_only=False.*")
+                net = BiSeNet(resnet_path)
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+            net.load_state_dict(torch.load(model_pth, map_location=dev, weights_only=True))
+            return net.to(dev).eval()
 
     return _FP(left_cheek_width=cheek, right_cheek_width=cheek)
 

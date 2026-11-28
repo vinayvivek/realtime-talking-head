@@ -136,11 +136,18 @@ def main() -> None:
         out = Path(ROOT / args.out) if (args.out and r == 0) else None
         results.append(run_stream(model, av, wav, scfg, args.chunk_ms, args.unthrottled, out))
         log.info(json.dumps({k: (round(v, 2) if isinstance(v, float) else v) for k, v in results[-1].items()}))
-    if args.repeats > 1:
-        agg = {k: [r[k] for r in results] for k in ("ttff_ms", "sustained_fps", "frame_latency_ms_p95")}
-        log.info("over repeats: " + json.dumps({k: {"p50": float(np.median(v)), "max": float(np.max(v))}
-                                                for k, v in agg.items()}))
-    print(json.dumps(results[0]))
+    med = lambda k: float(np.median([r[k] for r in results]))  # noqa: E731
+    worst = lambda k: float(np.max([r[k] for r in results]))  # noqa: E731
+    print(f"\nStreaming benchmark ({len(results)} run(s), {args.chunk_ms} ms chunks, {args.lookahead_ms} ms lookahead, "
+          f"real-time paced; median / worst):\n"
+          f"  time-to-first-frame     {med('ttff_ms'):6.0f} / {worst('ttff_ms'):.0f} ms\n"
+          f"  sustained fps           {med('sustained_fps'):6.1f}\n"
+          f"  speech->frame p50       {med('speech_to_frame_ms_p50'):6.0f} / {worst('speech_to_frame_ms_p50'):.0f} ms\n"
+          f"  speech->frame p95       {med('speech_to_frame_ms_p95'):6.0f} / {worst('speech_to_frame_ms_p95'):.0f} ms\n"
+          f"  GPU per generated frame {med('gpu_ms_per_generated_frame_p50'):6.1f} ms (budget 40 ms)\n"
+          f"  peak VRAM               {worst('peak_vram_mb') / 1024:6.2f} GB"
+          + (f"\n  streamed video          {args.out}" if args.out else ""))
+    (Path(ROOT / (args.out or "outputs/stream/bench")).with_suffix(".bench.json")).write_text(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":

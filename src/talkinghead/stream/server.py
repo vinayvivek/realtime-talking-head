@@ -33,6 +33,15 @@ MAX_CHUNK_SAMPLES = SR // 2  # 500 ms contract
 MAX_AHEAD_S = 1.0             # audio may lead the wall clock by at most this much (real-time guard)
 FRAME_PERIOD = 1 / 25
 
+# A browser tab closing or reloading mid-stream surfaces as one of these, depending on which side notices first
+# (receive -> WebSocketDisconnect; send -> uvicorn ClientDisconnected (OSError) / websockets ConnectionClosed /
+# Starlette RuntimeError "after sending 'websocket.close'"). All mean "client went away", not a server fault.
+try:
+    from websockets.exceptions import ConnectionClosed
+except ImportError:  # pragma: no cover
+    ConnectionClosed = OSError  # type: ignore[assignment,misc]
+CLIENT_GONE = (WebSocketDisconnect, ConnectionClosed, OSError, RuntimeError)
+
 app = FastAPI()
 STATE: dict = {"sessions": 0, "next_id": 0}
 
@@ -63,24 +72,33 @@ async def ws_endpoint(ws: WebSocket) -> None:
 
     def on_frame(i: int, frame: np.ndarray, info: dict) -> None:  # called from the engine worker thread
         payload = struct.pack("<II", i, 1 if info["speech"] else 0) + jpeg(frame)
-        loop.call_soon_threadsafe(out_q.put_nowait, payload)
+        try:
+            loop.call_soon_threadsafe(out_q.put_nowait, payload)
+        except RuntimeError:  # event loop already closed (server shutting down): drop the frame
+            pass
 
     engine = StreamEngine(model, av, StreamConfig(**STATE["stream_cfg"]), on_frame=on_frame)
     started = asyncio.Event()
 
     async def idle_until_audio() -> None:
         k = 0
-        while not started.is_set():
-            await ws.send_bytes(struct.pack("<II", 0xFFFFFFFF, 0) + jpeg(av.compose_fast(k, None)))
-            k += 1
-            await asyncio.sleep(FRAME_PERIOD)
+        try:
+            while not started.is_set():
+                await ws.send_bytes(struct.pack("<II", 0xFFFFFFFF, 0) + jpeg(av.compose_fast(k, None)))
+                k += 1
+                await asyncio.sleep(FRAME_PERIOD)
+        except CLIENT_GONE:
+            pass  # the receive loop sees the disconnect and closes the session
 
     async def sender() -> None:
-        while True:
-            payload = await out_q.get()
-            if payload is None:
-                return
-            await ws.send_bytes(payload)
+        try:
+            while True:
+                payload = await out_q.get()
+                if payload is None:
+                    return
+                await ws.send_bytes(payload)
+        except CLIENT_GONE:
+            pass
 
     t_audio0, audio_s, dropped = 0.0, 0.0, 0
     idle_task = asyncio.create_task(idle_until_audio())
@@ -123,8 +141,11 @@ async def ws_endpoint(ws: WebSocket) -> None:
         log.info(f"session {sid}: stream done " + json.dumps({k: round(v, 1) if isinstance(v, float) else v
                                                               for k, v in summ.items() if k in (
             "frames", "generated", "idle", "ttff_ms", "sustained_fps", "frame_latency_ms_p95")}))
-    except WebSocketDisconnect:
-        engine.end()
+    except CLIENT_GONE:
+        engine.end()  # client closed or reloaded the page mid-stream: normal, not an error
+    except asyncio.CancelledError:
+        engine.end()  # server shutting down (Ctrl+C) with this client still connected
+        raise
     finally:
         STATE["sessions"] -= 1
         log.info(f"session {sid} closed (active sessions: {STATE['sessions']})")
@@ -153,7 +174,12 @@ def main() -> None:
                                                      "prompt_offset": args.prompt_offset,
                                                      "idle_mode": args.idle_mode})
     log.info(f"ready on http://{args.host}:{args.port}  (idle_mode={args.idle_mode})")
-    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    try:
+        # graceful-shutdown timeout: Ctrl+C with a browser still connected exits in <= 2 s instead of hanging
+        uvicorn.run(app, host=args.host, port=args.port, log_level="warning", timeout_graceful_shutdown=2)
+    except KeyboardInterrupt:
+        pass
+    log.info("server stopped")
 
 
 if __name__ == "__main__":

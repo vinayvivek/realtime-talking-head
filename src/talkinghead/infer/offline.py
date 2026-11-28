@@ -128,6 +128,14 @@ def main() -> None:
     stats = render(model, av, load_audio_segment(seg), out, batch=args.batch, audio_for_mux=aud,
                    loop=args.mode == "avatar", prompt_offset=args.prompt_offset)
     (out.with_suffix(".json")).write_text(json.dumps({"args": vars(args), "timing": stats}, indent=2))
+    from ..utils.media import probe
+
+    pr = probe(out)
+    v = next(st for st in pr["streams"] if st["codec_type"] == "video")
+    a = next((st for st in pr["streams"] if st["codec_type"] == "audio"), None)
+    print(f"\nSaved {args.out}: {v['width']}x{v['height']}, {float(pr['format']['duration']):.2f} s, "
+          f"{v.get('nb_frames')} frames @ 25 fps, audio {'yes' if a else 'MISSING'}, "
+          f"rendered at {stats['fps']:.1f} fps")
 
 
 if __name__ == "__main__":

@@ -45,4 +45,4 @@ test:
 
 run: preflight              ## single command: final 30 s clip (offline) + streaming benchmark with the final model
 	$(ENV) $(PY) -m talkinghead.infer.offline --audio-split test_a --mode avatar --decoder $(DECODER) --lora $(LORA) --out outputs/final/test_a_30s.mp4
-	$(MAKE) stream
+	@$(MAKE) --no-print-directory stream

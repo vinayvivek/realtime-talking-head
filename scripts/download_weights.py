@@ -30,3 +30,12 @@ if not (fp / "resnet18-5c106cde.pth").exists():
     subprocess.run(["curl", "-sSfL", "https://download.pytorch.org/models/resnet18-5c106cde.pth", "-o",
                     str(fp / "resnet18-5c106cde.pth")], check=True)
 print("ok face-parse-bisent")
+
+
+# SD-VAE ships only as a pickle .bin; convert once to .safetensors so diffusers loads the safe format
+# (no "Defaulting to unsafe serialization" warning, no pickle execution on load).
+if not (M / "sd-vae" / "diffusion_pytorch_model.safetensors").exists():
+    from diffusers import AutoencoderKL
+
+    AutoencoderKL.from_pretrained(M / "sd-vae").save_pretrained(M / "sd-vae", safe_serialization=True)
+    print("ok sd-vae -> safetensors")
