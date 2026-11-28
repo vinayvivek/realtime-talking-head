@@ -71,6 +71,8 @@ GPU targets check free GPU memory first and refuse to start if the job would not
 | Path | Contents |
 |---|---|
 | `src/talkinghead/` | `data/` ingest + faces · `models/` MuseTalk wrapper · `infer/` avatar + offline · `train/` cache + LoRA · `stream/` engine, bench, server, browser client · `eval/` metrics |
+| `samples/` | output videos: final 30 s clip, before/after, streamed (see [`samples/README.md`](samples/README.md)) |
+| `ckpt/E4a/` | fine-tuned LoRA weights (12 MB), training config and validation history |
 | `configs/` | data protocol and splits, training config |
 | `experiments/` | `registry.yaml` (every experiment: hypothesis, args, decision), `log.csv` + `runs/*.json` (metrics) |
 | `docs/` | requirements, research, architecture, plan, data inspection, **experiment report**, auto-generated **results summary**, [artefact notes](docs/artefacts.md), [third-party list](docs/third_party.md), [write-up](docs/writeup.md) |
@@ -97,6 +99,8 @@ Key decisions, each backed by an experiment in [`docs/06_experiments.md`](docs/0
 - **Real footage in pauses:** chosen in a live A/B over a metric-optimal alternative.
 
 ## Results
+
+**Sample videos:** [`samples/`](samples/): the final 30 s clip, before/after comparisons on both test clips, and streamed output (in-process and over WebSocket). The fine-tuned LoRA is in `ckpt/E4a/`.
 
 All measured; details in [`docs/07_results_summary.md`](docs/07_results_summary.md), every number traces to a run in `experiments/`.
 
