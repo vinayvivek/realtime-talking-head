@@ -2,6 +2,8 @@
 
 J&W Nexus take-home, **Track B (Tavus)**.
 
+**Walkthrough video:** [project walkthrough and live demo (Google Drive)](https://drive.google.com/file/d/1FYdejfMBqPIdB6PzE55zmICltCrCZckB/view?usp=sharing)
+
 The pipeline turns one reference identity (a 2-minute phone video of me) plus streaming speech audio into a lip-synced talking-head video in real time, on a **6 GB laptop GPU** (RTX 4050 Laptop, 55 W).
 
 - **Base model:** MuseTalk 1.5 (single-step latent inpainting).
