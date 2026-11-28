@@ -122,13 +122,23 @@ async function streamMic() {
   stopFn = () => { proc.disconnect(); stream.getTracks().forEach(t => t.stop()); mac.close(); ws.send(JSON.stringify({type: 'end'})); };
 }
 
-document.getElementById('file').onchange = async (e) => { setBusy(true); await streamFile(e.target.files[0]); };
-document.getElementById('mic').onclick = async () => { setBusy(true); await streamMic(); };
+document.getElementById('file').onchange = async (e) => {
+  const file = e.target.files[0];             // read BEFORE setBusy(): resetting the input empties .files
+  if (!file) return;
+  setBusy(true);
+  try { await streamFile(file); }
+  catch (err) { setStatus('file error: ' + err.message); log(String(err.stack || err)); setBusy(false); }
+};
+document.getElementById('mic').onclick = async () => {
+  setBusy(true);
+  try { await streamMic(); }
+  catch (err) { setStatus('mic error: ' + err.message); log(String(err.stack || err)); setBusy(false); }
+};
 document.getElementById('stop').onclick = () => { stopFn && stopFn(); setBusy(false); };
 function setBusy(b) {
   // one audio source per session: mic and file are mutually exclusive while streaming
   document.getElementById('stop').disabled = !b; document.getElementById('mic').disabled = b;
-  const f = document.getElementById('file'); f.disabled = b; f.value = '';
+  const f = document.getElementById('file'); f.disabled = b; if (!b) f.value = '';  // reset only when idle again
   const lbl = f.closest('label'); lbl.style.opacity = b ? .45 : 1; lbl.style.pointerEvents = b ? 'none' : 'auto';
 }
 connect();  // idle loop on page load

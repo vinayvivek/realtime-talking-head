@@ -37,15 +37,26 @@ JS = ("JSON.stringify(Object.assign({}, window.__th, {fps: document.getElementBy
       "dot: document.getElementById('speech').classList.contains('on')}))")
 
 
-async def sample(ws_url: str, seconds: int) -> list[dict]:
+async def _call(cdp, mid: int, method: str, params: dict) -> dict:
+    await cdp.send(json.dumps({"id": mid, "method": method, "params": params}))
+    while True:
+        msg = json.loads(await cdp.recv())
+        if msg.get("id") == mid:
+            return msg
+
+
+async def sample(ws_url: str, seconds: int, attach_file: str | None = None) -> list[dict]:
     out = []
     async with websockets.connect(ws_url, max_size=2**24) as cdp:
+        if attach_file:  # exactly what a user's file pick does: sets input.files and fires `change`
+            await asyncio.sleep(2.0)
+            doc = await _call(cdp, 9001, "DOM.getDocument", {})
+            node = await _call(cdp, 9002, "DOM.querySelector",
+                               {"nodeId": doc["result"]["root"]["nodeId"], "selector": "#file"})
+            await _call(cdp, 9003, "DOM.setFileInputFiles",
+                        {"files": [attach_file], "nodeId": node["result"]["nodeId"]})
         for k in range(seconds):
-            await cdp.send(json.dumps({"id": k + 1, "method": "Runtime.evaluate", "params": {"expression": JS}}))
-            while True:
-                msg = json.loads(await cdp.recv())
-                if msg.get("id") == k + 1:
-                    break
+            msg = await _call(cdp, k + 1, "Runtime.evaluate", {"expression": JS})
             val = msg.get("result", {}).get("result", {}).get("value")
             if val:
                 out.append({"t": k, **json.loads(val)})
@@ -58,6 +69,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seconds", type=int, default=20)
     ap.add_argument("--port", type=int, default=9222)
+    ap.add_argument("--mode", choices=["mic", "file"], default="mic")
     args = ap.parse_args()
     wav = ROOT / "outputs" / "stream" / "fake_mic.wav"
     wav.parent.mkdir(parents=True, exist_ok=True)
@@ -69,7 +81,8 @@ def main() -> int:
         "google-chrome", "--headless=new", f"--remote-debugging-port={args.port}", f"--user-data-dir={profile}",
         "--no-first-run", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
         f"--use-file-for-fake-audio-capture={wav}", "--autoplay-policy=no-user-gesture-required",
-        "http://127.0.0.1:8000/?auto=mic"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        "http://127.0.0.1:8000/" + ("?auto=mic" if args.mode == "mic" else "")],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(50):
             try:
@@ -81,7 +94,8 @@ def main() -> int:
         else:
             print("FAIL: Chrome did not come up")
             return 1
-        s = asyncio.run(sample(page["webSocketDebuggerUrl"], args.seconds))
+        s = asyncio.run(sample(page["webSocketDebuggerUrl"], args.seconds,
+                               attach_file=str(wav) if args.mode == "file" else None))
     finally:
         chrome.terminate()
         chrome.wait(timeout=10)
