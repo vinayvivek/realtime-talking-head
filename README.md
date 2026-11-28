@@ -27,12 +27,23 @@ make setup     # uv env (pinned) + isolated SyncNet eval env + third-party repos
 make weights   # all model weights from official sources (Hugging Face, pytorch.org, Google Drive for face parsing)
 ```
 
-**Data:** put your own recordings in `data/raw/`:
+**Data: use mine (to replicate) or record your own.**
+
+*Option A: replicate my results with my recordings.* The three phone videos I recorded for this assignment are in the [`data-v1` release](https://github.com/vinayvivek/realtime-talking-head/releases/tag/data-v1) (too large for the repo itself). `configs/data.yaml` already holds their time ranges.
+
+```bash
+make sample-data        # 3 raw recordings -> data/raw/, checksums verified (then make data / cache / train below)
+make sample-data-all    # + processed data, training cache and every experiment output -> skip straight to make run
+```
+
+*Option B: build your own avatar.* Put your recordings in `data/raw/`:
 - `identity.mp4`: 1–2 min, talking, with silent idle segments
 - `speech30.mp4`: a different take, used for the test clip
 - `free_talk.mp4`: optional, unscripted
 
-Then edit the time ranges in `configs/data.yaml` (idle / train / val / test splits) and run:
+Then edit the time ranges in `configs/data.yaml` (idle / train / val / test splits).
+
+Either way, run:
 
 ```bash
 make data      # canonical 720x720 25 fps canvas, 16 kHz audio (with phone-latency correction), face tracks, manifest
@@ -74,7 +85,9 @@ GPU targets check free GPU memory first and refuse to start if the job would not
 |---|---|
 | `src/talkinghead/` | `data/` ingest + faces · `models/` MuseTalk wrapper · `infer/` avatar + offline · `train/` cache + LoRA · `stream/` engine, bench, server, browser client · `eval/` metrics |
 | `samples/` | output videos: final 30 s clip, before/after, streamed (see [`samples/README.md`](samples/README.md)) |
-| `ckpt/E4a/` | fine-tuned LoRA weights (12 MB), training config and validation history |
+| `ckpt/E4a/` | fine-tuned LoRA: `lora_best.pt` (used by `make run`) plus the step 250–1500 checkpoints, training config and validation history |
+| `runs/` | raw console logs of the experiment chains, streaming sweep and demo server, plus GPU telemetry (from the driver-fault investigation) |
+| `data/` | `manifest.json` (hashes of every input), `raw/SHA256SUMS`, `inspect/` (E0 contact sheets); the recordings themselves are in the `data-v1` release |
 | `configs/` | data protocol and splits, training config |
 | `experiments/` | `registry.yaml` (every experiment: hypothesis, args, decision), `log.csv` + `runs/*.json` (metrics) |
 | `docs/` | requirements, research, architecture, plan, data inspection, **experiment report**, auto-generated **results summary**, [artefact notes](docs/artefacts.md), [third-party list](docs/third_party.md), [write-up](docs/writeup.md) |

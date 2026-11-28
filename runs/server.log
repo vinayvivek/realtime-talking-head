@@ -1,0 +1,19 @@
+18:40:15 INFO musetalk | merged LoRA ckpt/E4a/lora_best.pt into 128 UNet layers
+An error occurred while trying to fetch /home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/models/sd-vae: Error no file named diffusion_pytorch_model.safetensors found in directory /home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/models/sd-vae.
+Defaulting to unsafe serialization. Pass `allow_pickle=False` to raise an error instead.
+/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/third_party/MuseTalk/musetalk/utils/face_parsing/resnet.py:83: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(model_path) #modelzoo.load_url(resnet18_url)
+/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/third_party/MuseTalk/musetalk/utils/face_parsing/__init__.py:65: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  net.load_state_dict(torch.load(model_pth))
+18:40:45 INFO avatar | avatar built: 243 frames, latents (243, 8, 32, 32)
+18:40:46 INFO server | ready on http://127.0.0.1:8000  (idle_mode=real)
+18:40:48 INFO server | session 1 opened (active sessions: 1)
+18:40:51 INFO server | session 1: audio stream started
+18:40:51 INFO server | session 2 opened (active sessions: 2)
+18:40:51 WARNING server | more than one active session: frames from several sessions share one GPU
+18:41:06 INFO server | session 1 closed (active sessions: 1)
+18:41:06 INFO server | session 3 opened (active sessions: 2)
+18:41:06 WARNING server | more than one active session: frames from several sessions share one GPU
+18:41:08 INFO server | session 3: audio stream started
+18:41:21 INFO server | session 3 closed (active sessions: 1)
+18:41:22 INFO server | session 2 closed (active sessions: 0)

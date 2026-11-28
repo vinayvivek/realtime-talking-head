@@ -5,7 +5,7 @@ LORA    ?= ckpt/E4a/lora_best.pt
 DECODER ?= taesd
 IDLE_MODE ?= real
 
-.PHONY: setup weights data cache train eval stream serve test run preflight
+.PHONY: setup weights sample-data sample-data-all data cache train eval stream serve test run preflight
 
 NEED_GB ?= 3.2
 preflight:        ## refuse to start a GPU job if the GPU lacks free memory for it (sharing with OBS etc. is fine)
@@ -23,6 +23,12 @@ setup:            ## python env (uv) + isolated SyncNet eval env
 
 weights:          ## model weights from official sources
 	$(PY) scripts/download_weights.py
+
+sample-data:      ## download my 3 recordings (GitHub release data-v1) into data/raw/, verify checksums
+	scripts/fetch_sample_data.sh
+
+sample-data-all:  ## + processed data, training cache, all experiment outputs (skip data/cache/train)
+	scripts/fetch_sample_data.sh --all
 
 data:             ## ingest raw phone videos -> 720x720 25 fps canvas, 16 kHz audio (D2), face tracks, manifest
 	$(ENV) $(PY) -m talkinghead.data.ingest

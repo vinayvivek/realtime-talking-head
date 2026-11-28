@@ -1,0 +1,49 @@
+PYTHONPATH=src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True .venv/bin/python -m talkinghead.infer.offline --audio-split test_a --mode avatar --decoder taesd --lora ckpt/E4a/lora_best.pt --out outputs/final/test_a_30s.mp4
+19:01:03 INFO musetalk | merged LoRA ckpt/E4a/lora_best.pt into 128 UNet layers
+An error occurred while trying to fetch /home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/models/sd-vae: Error no file named diffusion_pytorch_model.safetensors found in directory /home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/models/sd-vae.
+Defaulting to unsafe serialization. Pass `allow_pickle=False` to raise an error instead.
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/infer/offline.py", line 134, in <module>
+    main()
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/infer/offline.py", line 124, in main
+    av = (idle_avatar(model, data_cfg, split=args.idle_split) if args.mode == "avatar"
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/infer/offline.py", line 44, in idle_avatar
+    return build_avatar(np.concatenate(frames), np.concatenate(boxes), model,
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/infer/avatar.py", line 169, in build_avatar
+    latents = model.encode_avatar(crops, refs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/models/musetalk.py", line 170, in encode_avatar
+    out.append(torch.cat([self.encode(masked, generator=g), self.encode(r, generator=g)], dim=1))
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/src/talkinghead/models/musetalk.py", line 154, in encode
+    dist = self.vae.encode(x.to(self.dtype)).latent_dist
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/diffusers/utils/accelerate_utils.py", line 46, in wrapper
+    return method(self, *args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/diffusers/models/autoencoders/autoencoder_kl.py", line 271, in encode
+    h = self.encoder(x)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1553, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1562, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/diffusers/models/autoencoders/vae.py", line 172, in forward
+    sample = down_block(sample)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1553, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1562, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/diffusers/models/unets/unet_2d_blocks.py", line 1474, in forward
+    hidden_states = resnet(hidden_states, temb=None)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1553, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1562, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/Vinay/Downloads/Take_Home_Assignment_Machine_Learning_Specialist_J&WNexus/talking-head/.venv/lib/python3.10/site-packages/diffusers/models/resnet.py", line 371, in forward
+    output_tensor = (input_tensor + hidden_states) / self.output_scale_factor
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 256.00 MiB. GPU 0 has a total capacity of 5.65 GiB of which 270.69 MiB is free. Process 47487 has 2.28 GiB memory in use. Including non-PyTorch memory, this process has 2.67 GiB memory in use. Of the allocated memory 2.56 GiB is allocated by PyTorch, and 9.58 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+make: *** [Makefile:44: run] Error 1

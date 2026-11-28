@@ -4,18 +4,18 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-# large / regenerable artefacts (never committed)
+# large / regenerable artefacts (published as GitHub release data-v1 instead; see scripts/fetch_sample_data.sh)
 /models/
 /third_party/MuseTalk/
 /third_party/syncnet_python/
 /cache/
 /ckpt/
 /outputs/
-/runs/
 *.log
-# personal media (raw recordings, processed frames, inspection grabs) - never committed
+!/runs/*.log
+# recordings and processed frames: too large for git, published in release data-v1
 /data/raw/
 /data/processed/
-/data/inspect/
 # secrets
 .env
+.download/

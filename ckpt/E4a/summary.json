@@ -1,0 +1,19 @@
+{
+  "run_id": "E4a",
+  "best": {
+    "step": 1500,
+    "val_l1_lower": 0.0545761497005036,
+    "val_sync_cos": 0.8132540238531012,
+    "val_windows": 19,
+    "score": -0.026749252684806525,
+    "elapsed_s": 2209.0950362682343
+  },
+  "wall_s": 2209.1617424488068,
+  "gpu_hours": 0.613656039569113,
+  "peak_vram_mb": 3710.4375,
+  "trainable_params": 2992128,
+  "train_frames": 1990,
+  "train_seconds": 79.6,
+  "val_frames": 307,
+  "samples_seen": 24000
+}
