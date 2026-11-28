@@ -14,4 +14,4 @@ The fine-tuned LoRA weights (12 MB, rank 16) are in `ckpt/E4a/lora_best.pt`, wit
 
 Known visible artefacts (soft mouth texture, texture pop at speech start/stop) are documented in [`docs/artefacts.md`](../docs/artefacts.md).
 
-These clips show my own face and voice, recorded for this assignment. Please don't redistribute them outside the review.
+These clips show my own face and voice, recorded with my consent for this assignment.
