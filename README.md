@@ -9,33 +9,7 @@ The pipeline turns one reference identity (a 2-minute phone video of me) plus st
 - **Decoder:** TAESD.
 - **Streaming:** a streaming engine with an idle state, served over WebSocket to a browser.
 
-## Results (all measured; details in [`docs/07_results_summary.md`](docs/07_results_summary.md))
-
-**Fine-tuning before/after** (30 s test clip, never used in training; same pipeline, only the weights differ):
-
-| | Pretrained | **Fine-tuned (LoRA)** | Real video |
-|---|---|---|---|
-| LSE-C ↑ (30 s clip / 71 s unscripted clip) | 2.94 / 3.68 | **4.84 / 5.93** | 5.02 / 6.01 |
-| LSE-D ↓ (30 s / 71 s) | 9.93 / 10.11 | **8.44 / 8.37** | 7.91 / 8.15 |
-| Identity, ArcFace cosine ↑ | 0.848 | **0.930** | 0.954 |
-| Mouth LPIPS ↓ (reconstruction) | 0.369 | **0.294** | — |
-| Offline FPS | 34.2 | 34.0 | — |
-
-- All 10 independent 10 s test windows improved on both sync metrics.
-- Training: 1,990 frames (79.6 s), 2.99 M trainable parameters, 0.61 GPU-h, peak 3.6 GB.
-
-**Streaming** (chunks ≤ 500 ms; selected: 100 ms chunks, 120 ms lookahead; real-time paced, median of 3 runs):
-
-| Time-to-first-frame | Sustained FPS | Speech→frame latency p50 / p95 | Streamed LSE-C | Peak VRAM |
-|---|---|---|---|---|
-| **183 ms** | **25.2** (real time) | **208 / 279 ms** | 4.55 | 1.9 GB |
-
-Over the WebSocket to a browser: 184 ms TTFF, 25.1 fps, LSE-C 4.61, verified by a headless-Chrome test with a fake microphone.
-
-| | |
-|---|---|
-| ![results](docs/figures/results.png) | ![training](docs/figures/E4a_training.png) |
-| ![streaming](docs/figures/E3c_streaming.png) | ![before/after](docs/figures/before_after_test_a_grid.jpg) |
+**Headline:** fine-tuning raises lip-sync confidence (LSE-C) from 2.94 to **4.84** (real video: 5.02) and identity from 0.848 to **0.930**. Streaming runs at **25 fps** with **~100–180 ms** to first frame. [Full results](#results).
 
 ## Setup
 
@@ -73,7 +47,9 @@ make train RUN_ID=E4a     # person-specific LoRA (~37 min on an RTX 4050 Laptop)
 | `PYTORCH_CUDA_ALLOC_CONF` | set by the Makefile to `expandable_segments:True` | reduces fragmentation on 6 GB |
 | `LORA`, `DECODER`, `IDLE_MODE` | `ckpt/E4a/lora_best.pt`, `taesd`, `real` | Makefile overrides |
 
-## Single run command
+## Commands
+
+**Single run command:**
 
 ```bash
 make run
@@ -89,6 +65,17 @@ It renders the **30 s lip-synced clip** (720×720, fine-tuned model, curated idl
 - `make test`: unit tests
 
 All GPU targets refuse to start if another process holds the GPU.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `src/talkinghead/` | `data/` ingest + faces · `models/` MuseTalk wrapper · `infer/` avatar + offline · `train/` cache + LoRA · `stream/` engine, bench, server, browser client · `eval/` metrics |
+| `configs/` | data protocol and splits, training config |
+| `experiments/` | `registry.yaml` (every experiment: hypothesis, args, decision), `log.csv` + `runs/*.json` (metrics) |
+| `docs/` | requirements, research, architecture, plan, data inspection, **experiment report**, auto-generated **results summary**, [artefact notes](docs/artefacts.md), [third-party list](docs/third_party.md), [write-up](docs/writeup.md) |
+| `scripts/` | experiment runner, streaming sweep, plots, SyncNet scorer, WebSocket / browser end-to-end tests, GPU preflight |
+| `tests/` | invariant unit tests (crop rule, ping-pong loop, streaming ≡ offline features, loss rewrite) |
 
 ## How it works
 
@@ -109,16 +96,49 @@ Key decisions, each backed by an experiment in [`docs/06_experiments.md`](docs/0
 - **Lowest lookahead:** more audio context gave no measurable sync gain and added 200 ms.
 - **Real footage in pauses:** chosen in a live A/B over a metric-optimal alternative.
 
-## Repository map
+## Results
 
-| Path | Contents |
+All measured; details in [`docs/07_results_summary.md`](docs/07_results_summary.md), every number traces to a run in `experiments/`.
+
+**How to read the metrics:**
+
+| Metric | Better | What it measures | Real video |
+|---|---|---|---|
+| LSE-C | higher ↑ | SyncNet confidence that mouth and audio match (mismatched audio: 0.36) | 5.02 |
+| LSE-D | lower ↓ | SyncNet distance between mouth and audio embeddings | 7.91 |
+| ArcFace identity | higher ↑ | cosine similarity to my real face (0–1) | 0.954 |
+| Mouth LPIPS | lower ↓ | perceptual difference from the real frame, mouth region (reconstruction mode) | 0 (identical) |
+| PSNR | higher ↑ | pixel fidelity vs the real frame (dB) | — |
+| Time-to-first-frame (TTFF) | lower ↓ | first audio chunk sent → first generated frame | — |
+| Sustained FPS | 25 = real time | output frame rate while streaming | 25 |
+| Speech→frame latency | lower ↓ | audio arrives → the frame for that audio is ready | — |
+
+
+**Fine-tuning before/after** (30 s test clip, never used in training; same pipeline, only the weights differ):
+
+| | Pretrained | **Fine-tuned (LoRA)** | Real video |
+|---|---|---|---|
+| LSE-C ↑ (30 s clip / 71 s unscripted clip) | 2.94 / 3.68 | **4.84 / 5.93** | 5.02 / 6.01 |
+| LSE-D ↓ (30 s / 71 s) | 9.93 / 10.11 | **8.44 / 8.37** | 7.91 / 8.15 |
+| Identity, ArcFace cosine ↑ | 0.848 | **0.930** | 0.954 |
+| Mouth LPIPS ↓ (reconstruction) | 0.369 | **0.294** | — |
+| Offline FPS | 34.2 | 34.0 | — |
+
+- All 10 independent 10 s test windows improved on both sync metrics.
+- Training: 1,990 frames (79.6 s), 2.99 M trainable parameters, 0.61 GPU-h, peak 3.6 GB.
+
+**Streaming** (chunks ≤ 500 ms; selected: 100 ms chunks, 120 ms lookahead; real-time paced, median of 3 runs):
+
+| Time-to-first-frame | Sustained FPS | Speech→frame latency p50 / p95 | Streamed LSE-C | Peak VRAM |
+|---|---|---|---|---|
+| **183 ms** | **25.2** (real time) | **208 / 279 ms** | 4.55 | 1.9 GB |
+
+Over the WebSocket to a browser: 184 ms TTFF, 25.1 fps, LSE-C 4.61, verified by a headless-Chrome test with a fake microphone.
+
+| | |
 |---|---|
-| `src/talkinghead/` | `data/` ingest + faces · `models/` MuseTalk wrapper · `infer/` avatar + offline · `train/` cache + LoRA · `stream/` engine, bench, server, browser client · `eval/` metrics |
-| `configs/` | data protocol and splits, training config |
-| `experiments/` | `registry.yaml` (every experiment: hypothesis, args, decision), `log.csv` + `runs/*.json` (metrics) |
-| `docs/` | requirements, research, architecture, plan, data inspection, **experiment report**, auto-generated **results summary**, [artefact notes](docs/artefacts.md), [third-party list](docs/third_party.md), [write-up](docs/writeup.md) |
-| `scripts/` | experiment runner, streaming sweep, plots, SyncNet scorer, WebSocket / browser end-to-end tests, GPU preflight |
-| `tests/` | invariant unit tests (crop rule, ping-pong loop, streaming ≡ offline features, loss rewrite) |
+| ![results](docs/figures/results.png) | ![training](docs/figures/E4a_training.png) |
+| ![streaming](docs/figures/E3c_streaming.png) | ![before/after](docs/figures/before_after_test_a_grid.jpg) |
 
 ## Limitations
 
